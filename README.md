@@ -298,9 +298,9 @@ tests/proto-picker.cjs / xray-interface-argo.cjs   网页生成器回归
 2. 在 **Linux 原生文件系统**（或 CI runner）执行 `bash scripts/build-release-bundle.sh`，将新校验值同步到 `install.sh`；不要在 WSL `/mnt/*`（DrvFs 会伪造 0777 权限）或 Git-for-Windows/MSYS 下构建，否则 bundle 哈希与 CI 不一致
 3. 上传 bundle、checksums.txt、install.sh、install.sh.sha256 到 GitHub Release
 
-### CF 部署（三个 Worker，手动控制台教程）
+### CF 部署（两个 Worker，手动控制台教程）
 
-本项目在 Cloudflare 上有三个相互独立的 Worker。结论先行：**命令生成器和脚本分发这两个，复制单个 `worker.js` 到 CF 控制台就够了**（都是自包含单文件，无 KV / D1 / R2 等绑定）；**教程站不行**，它依赖静态资源文件，必须整目录部署。安装与更新的主源是 GitHub Release，CF 分发域名（`dl.hand.cc.cd`）只作回退——**只用 GitHub 安装源的话，三个都不部署也不影响安装**，CF 只是生成器页面、教程站和备用直链。
+本项目在 Cloudflare 上有两个相互独立的 Worker。结论先行：**命令生成器和脚本分发这两个，复制单个 `worker.js` 到 CF 控制台就够了**（都是自包含单文件，无 KV / D1 / R2 等绑定）。安装与更新的主源是 GitHub Release，CF 分发域名（`dl.hand.cc.cd`）只作回退——**只用 GitHub 安装源的话，两个都不部署也不影响安装**，CF 只是生成器页面和备用直链。
 
 准备：一个 Cloudflare 账号；要绑自定义域的话，域名须已接入同一 CF 账号。下面每个 Worker 都按「创建 → 粘贴代码 → 部署 → 绑域名 → 验收」写。
 
@@ -314,7 +314,7 @@ tests/proto-picker.cjs / xray-interface-argo.cjs   网页生成器回归
 2. 名称填 `sbm`（随意，但记住它），点 **部署（Deploy）** 先把默认 Hello World 部署出去；
 3. 进入该 Worker → **编辑代码（Edit code）**，删掉编辑器里的全部默认代码，把仓库 `interface/worker.js` 的**全文**粘贴进去，点 **部署（Deploy）**；
 4. 绑域名：该 Worker → **设置（Settings）→ 域和路由（Domains & Routes）→ 添加（Add）→ 自定义域（Custom domain）**，输入 `sbm.hand.cc.cd`（换成你自己的域名），确认；CF 自动建 DNS 并签证书，等状态有效；
-5. 验收：打开 `https://你的域名/`，应看到命令生成器页面，切换内核/填端口能生成安装命令。该 Worker 只响应根路径 `/`，`/guide/` 不归它管（见第 3 项）。
+5. 验收：打开 `https://你的域名/`，应看到命令生成器页面，切换内核/填端口能生成安装命令。该 Worker 只响应根路径 `/`。
 
 可选环境变量：该 Worker → **设置 → 变量和机密（Variables and Secrets）→ 添加**，类型选**纯文本（Text）**，名称 `SBM_DL_DOMAIN`，值填自建分发回退域名（不带协议，如 `dl.example.com`）；页面「CF 备用直链」会改指该域名。不设置则用默认 `dl.hand.cc.cd`。GitHub 主源不受此变量影响。
 
@@ -342,27 +342,6 @@ python3 scripts/build-cf-dist.py       # 回写 install.sh 版本/哈希，重�
 
 然后重复第 2 步用新版 `sbm-dl-worker.js` 全文覆盖。或命令行部署：`npx wrangler deploy sbm-dl-worker.js --name sbm-dl --compatibility-date 2024-09-23`。
 
-#### 3. 教程站 `interface/guide/`（sbm.hand.cc.cd/guide/）
-
-**不能只复制 `worker.js`**：该文件只是个 404 兜底，教程正文在 `index.html`、`assets/`、`_headers` 等静态资源里。必须整目录部署，二选一：
-
-方式一，控制台手动上传（Pages 直传）：
-
-1. 控制台 → **Workers 和 Pages → 创建 → Pages → 上传资产（Upload assets）**；
-2. 项目名填 `sbm-guide`，把 `interface/guide/` 目录里的 `index.html`、`assets/` 文件夹、`_headers` 一起拖进上传区（`worker.js`、`wrangler.toml` 不用传），点 **部署站点（Deploy site）**；
-3. 绑域名：该 Pages 项目 → **自定义域（Custom domains）→ 设置自定义域**，输入你的教程域名（如 `guide.example.com`）；
-4. 验收：打开该域名应看到教程页且截图正常加载。
-
-方式二，命令行（Workers 静态资源）：
-
-```bash
-cd interface/guide && npx wrangler deploy   # wrangler.toml 已配 [assets] 指向本目录
-```
-
-部署后在控制台按上面第 1 项第 4 步绑自定义域。
-
-注意路径：教程站的资源根目录对应 `/`。若要挂在主站的 `/guide/` 路径下（而不是独立子域名），需要给教程 Worker/Pages 加一条 `sbm.hand.cc.cd/guide/*` 路由并实测资源路径映射，部署后确认 `/guide/` 和截图都能打开再对外公布；图省事就用独立子域名。
-
 #### 常见问题
 
 | 现象 | 原因与处理 |
@@ -370,7 +349,6 @@ cd interface/guide && npx wrangler deploy   # wrangler.toml 已配 [assets] 指�
 | 生成器打开是 Hello World | 粘贴后没点部署，或粘的是 `interface/index.html` 而不是 `interface/worker.js` |
 | 生成器「CF 备用直链」还是旧域名 | 没设 `SBM_DL_DOMAIN`，或值带了 `https://`（只填域名） |
 | dl 域名装到旧版 | 发新版后没重建/没重新粘贴 `sbm-dl-worker.js` |
-| 教程页截图全裂 | 只传了 `index.html`，漏了 `assets/`；整目录重新上传 |
 | 自定义域一直待处理 | 域名不在同一 CF 账号，或已有冲突的 DNS 记录；删掉冲突记录再绑 |
 
 ### 可选：二进制镜像源
