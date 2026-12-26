@@ -1,0 +1,1905 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <title>Singbox-Manager 一键SSH命令生成器</title>
+  <style>
+    :root {
+      --bg:#0b1020;
+      --card:#121831;
+      --ink:#e9edf7;
+      --sub:#b7c1d9;
+      --line:#263255;
+      --acc:#4f7cff;
+      --acc-soft:rgba(79,124,255,.14);
+      --ok:#22c55e;
+      --warn:#f59e0b;
+      --err:#ef4444;
+      --input-bg:#0d1430;
+      --button-bg-dark:#1a2346;
+      --body-bg: linear-gradient(180deg, var(--bg) 0%, #0e1530 100%);
+    }
+    body.light-mode {
+      --bg:#f4f7fc;
+      --card:#ffffff;
+      --ink:#1a202c;
+      --sub:#4a5568;
+      --line:#dbe2ef;
+      --acc:#3b6cf6;
+      --acc-soft:rgba(59,108,246,.10);
+      --ok:#16a34a;
+      --warn:#d97706;
+      --err:#dc2626;
+      --input-bg:#ffffff;
+      --button-bg-dark:#e2e8f0;
+      --body-bg: var(--bg);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--body-bg);
+      color: var(--ink);
+      font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, "Helvetica Neue", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+      transition: background-color .3s, color .3s;
+    }
+    .wrap { max-width: 1450px; margin: 28px auto 40px; padding: 0 20px; }
+    a { color: var(--acc); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header { position: relative; margin-bottom: 18px; display: flex; justify-content: center; align-items: center; flex-direction: column; }
+    header h1 { font-size: 34px; margin: 0 0 8px; text-align: center; }
+    header p { margin: 0; font-size: 14px; color: var(--sub); line-height: 1.7; text-align: center; }
+    .theme-btn {
+      position: absolute; top: 0; right: 0;
+      width: 42px; height: 42px; border-radius: 50%;
+      border: 1px solid var(--line); background: var(--card);
+      font-size: 20px; cursor: pointer; line-height: 1;
+      transition: transform .2s;
+    }
+    .theme-btn:hover { transform: rotate(20deg); }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-bottom: 20px; }
+    .tab {
+      padding: 10px 18px; border-radius: 12px; cursor: pointer;
+      border: 1px solid var(--line); background: var(--card); color: var(--sub);
+      font-size: 15px; font-weight: 600; transition: all .2s;
+    }
+    .tab:hover { color: var(--ink); border-color: var(--acc); }
+    .tab.active { background: var(--acc); border-color: var(--acc); color: #fff; }
+    .tabpane { display: none; }
+    .tabpane.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 20px; }
+    .grid + .grid { margin-top: 20px; }
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: rgba(127,157,255,.055);
+      backdrop-filter: blur(6px);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px;
+      transition: background-color .3s, border-color .3s;
+    }
+    body.light-mode .card { background: var(--card); box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+    .card h2 { margin: 0 0 6px; font-size: 19px; }
+    .card h3 { margin: 16px 0 8px; font-size: 15px; color: var(--acc); }
+    .card h3:first-of-type { margin-top: 10px; }
+    .col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .col > .card:last-child { flex: 1 0 auto; }
+    .span2 { grid-column: 1 / -1; }
+    .tip { font-size: 12.5px; font-weight: 400; color: var(--sub); margin-left: 6px; }
+    .note { font-size: 12.5px; color: var(--sub); margin: 8px 0 0; line-height: 1.6; }
+    .note b { color: var(--warn); }
+
+    .row { display: grid; grid-template-columns: 205px 1fr; gap: 10px; align-items: center; margin: 10px 0; }
+    @media (max-width: 700px) { .row { grid-template-columns: 1fr; } }
+    .row > label { font-size: 14.5px; text-align: left; }
+    .ctl { position: relative; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; }
+    .ctl > input, .ctl > select { flex: 1 1 0; min-width: 0; }
+    .ctl > select.tight, .ctl > select.has-hint { flex: 1 1 0; min-width: 0; padding-right: 12px; }
+    .ctl > button { flex: 0 0 auto; }
+    .ctl > input { padding-right: 12px; }
+    .ctl > input.has-pick { padding-right: 194px; }
+    @media (max-width: 900px) {
+      .ctl > input.has-pick { padding-right: 12px; }
+      .ctl > select.pick { position: static; width: 100%; transform: none; margin-top: 6px; }
+    }
+    .ctl > button.mini {
+      order: 1; padding: 4px 10px; font-size: 12px;
+    }
+    .ctl > select.pick {
+      position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
+      width: 180px; padding: 7px 8px; font-size: 13px; flex: none;
+      background: var(--button-bg-dark); border: 1px solid var(--line); border-radius: 8px;
+    }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font: 14px/1.4 ui-monospace, SFMono-Regular, Consolas, "Courier New", monospace;
+      outline: none;
+      transition: border-color .2s;
+    }
+    input[type="text"]:focus, select:focus, textarea:focus { border-color: var(--acc); }
+    input::placeholder { color: var(--sub); opacity: .65; }
+    input:disabled { opacity: .4; cursor: not-allowed; }
+    select { font-family: inherit; cursor: pointer; }
+    .pill {
+      display: inline-block; font-size: 11px; padding: 1px 7px; margin-left: 4px;
+      border-radius: 6px; border: 1px solid var(--line);
+      background: var(--acc-soft); color: var(--acc);
+      font-family: ui-monospace, Consolas, monospace; vertical-align: 1px;
+    }
+
+    .ver {
+      display: inline-block; font-size: 12px; padding: 2px 9px; border-radius: 8px;
+      border: 1px solid var(--acc); color: var(--acc); vertical-align: 3px; margin-left: 8px;
+      font-family: ui-monospace, Consolas, monospace;
+    }
+
+    .pgrid { display: grid; grid-template-columns: 1fr; gap: 10px 14px; }
+    .pitem { display: grid; grid-template-columns: 205px 1fr; gap: 10px; align-items: center; }
+    .pitem label { font-size: 14px; margin: 0; }
+    @media (max-width: 700px) { .pitem { grid-template-columns: 1fr; } }
+    .sep { border-top: 1px dashed var(--line); margin: 14px 0 4px; }
+
+    button.primary, button.mini, button.ghost {
+      cursor: pointer; border-radius: 10px; font-size: 14px;
+      border: 1px solid var(--line); transition: all .2s;
+      font-family: inherit;
+    }
+    button.primary { background: var(--acc); color: #fff; border-color: var(--acc); padding: 9px 18px; font-weight: 600; }
+    button.primary:hover { filter: brightness(1.12); }
+    button.mini { background: var(--button-bg-dark); color: var(--ink); padding: 7px 12px; }
+    button.mini:hover { border-color: var(--acc); color: var(--acc); }
+    button.ghost { background: transparent; color: var(--sub); padding: 9px 18px; }
+    button.ghost:hover { color: var(--ink); border-color: var(--acc); }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+
+    .cmdlist { display: grid; grid-template-columns: 1fr 1fr; gap: 0 26px; }
+    @media (max-width: 900px) { .cmdlist { grid-template-columns: 1fr; } }
+    .crow {
+      display: flex; align-items: center; gap: 8px;
+      padding: 6px 4px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .crow code {
+      font-family: ui-monospace, Consolas, monospace; font-size: 12.5px;
+      color: var(--ok); flex: 1 1 0; min-width: 0;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .crow .cdesc { flex: 0 0 auto; max-width: 46%; font-size: 12.5px; color: var(--sub); }
+    .crow button { flex: 0 0 auto; font-size: 12px; padding: 4px 10px; border-radius: 8px; }
+
+    .out-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0; }
+    .out-tools label { font-size: 14px; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+    .out-tools select { width: auto; padding: 7px 10px; }
+    #cmd {
+      min-height: 150px; resize: vertical; white-space: pre;
+      font-size: 13.5px; line-height: 1.55;
+    }
+    .hint { font-size: 12.5px; color: var(--sub); margin: 8px 0 0; }
+    .hint-inline { order: 2; flex: 1 1 100%; font-size: 12px; color: var(--sub); line-height: 1.4; }
+
+    footer { margin-top: 26px; text-align: center; font-size: 13px; color: var(--sub); line-height: 1.8; }
+
+    /* ① 协议勾选（仿 mihomo-manager 的勾选 + 端口卡片） */
+    .multi { flex: 1 1 260px; min-width: 0; }
+    .multi-btn { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 9px; border: 1px solid var(--line); background: var(--input-bg, rgba(127,127,127,.08)); color: var(--fg); font-size: 14px; cursor: pointer; }
+    .multi-btn .caret { opacity: .65; font-size: 12px; }
+    .multi-panel { position: static; margin-top: 6px; width: 100%; max-width: 100%; max-height: 320px; overflow: auto; padding: 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card, #151a23); }
+    .multi-head { display: flex; align-items: center; gap: 8px; padding: 0 4px 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px; }
+    .multi-hint { margin-left: auto; font-size: 12px; color: var(--sub); }
+    .multi-item { display: grid; grid-template-columns: auto 1fr; grid-template-areas: "cb name" "cb note"; gap: 2px 10px; padding: 8px 8px; border-radius: 8px; cursor: pointer; }
+    .multi-item:hover { background: rgba(127,127,127,.08); }
+    .multi-item.on { background: rgba(91,140,255,.12); box-shadow: inset 0 0 0 1px rgba(91,140,255,.35); }
+    .multi-item input { grid-area: cb; align-self: center; width: 16px; height: 16px; }
+    .multi-item .mi-name { grid-area: name; font-size: 13.5px; }
+    .multi-item .mi-note { grid-area: note; font-size: 12px; color: var(--sub); }
+    .pp-head { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--sub); }
+    #proto-ports { margin-top: 6px; }
+    #proto-ports .prow { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; padding: 6px 0; border-bottom: 1px dashed var(--line); }
+    #proto-ports .prow:last-child { border-bottom: 0; }
+    #proto-ports .pitem { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; margin: 0; }
+    #proto-ports .pitem label { flex: 0 0 190px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13.5px; }
+    #proto-ports .pitem .port-input { flex: 0 0 108px; width: 108px; min-width: 0; }
+    #proto-ports .pitem select.mini { flex: 0 0 auto; }
+    #proto-ports select.ver { flex: 0 0 auto; width: auto; min-width: 0; padding: 2px 4px; font-size: 11.5px; line-height: 1.2; border-radius: 6px; background: var(--acc-soft); color: var(--acc); border-color: var(--acc); }
+    #proto-ports .pitem .ctl { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+    #proto-ports .prow-note { flex: 0 1 170px; font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #proto-ports .prow > button { flex: 0 0 auto; }
+    @media (max-width: 700px) {
+      .multi-panel { width: 100%; }
+      #proto-ports .pitem label { flex: 1 1 auto; min-width: 0; }
+      #proto-ports .prow-note { display: none; }
+    }
+  
+    /* ---------- 移动端优化 ---------- */
+    .mobile-dock { display: none; }
+    @media (max-width: 820px) {
+      html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+      body { font-size: 15px; }
+      .wrap { max-width: none; margin: 0 auto; padding: 0 12px calc(92px + env(safe-area-inset-bottom)); }
+      header {
+        margin: 0 -12px 14px;
+        padding: calc(14px + env(safe-area-inset-top)) 58px 15px 16px;
+        background: linear-gradient(160deg, rgba(79,124,255,.2), rgba(79,124,255,0) 68%);
+        border-bottom: 1px solid var(--line);
+        align-items: flex-start;
+      }
+      header h1 { font-size: 21px; line-height: 1.4; margin: 0 0 7px; text-align: left; padding-right: 2px; }
+      header h1 .ver { margin-left: 6px; vertical-align: middle; }
+      header p { font-size: 12.5px; line-height: 1.7; text-align: left; word-break: break-word; }
+      header p a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 4px; vertical-align: middle; }
+      .theme-btn {
+        top: calc(10px + env(safe-area-inset-top)); right: 12px;
+        width: 40px; height: 40px; font-size: 18px;
+        background: rgba(18,24,49,.92); backdrop-filter: blur(10px);
+        box-shadow: 0 6px 18px rgba(0,0,0,.18);
+      }
+      body.light-mode .theme-btn { background: rgba(255,255,255,.94); }
+      .grid { gap: 14px; }
+      .col { gap: 14px; }
+      .card { padding: 15px 14px; border-radius: 15px; }
+      .card h2 { font-size: 16px; line-height: 1.45; }
+      .card h3 { font-size: 14px; margin: 15px 0 7px; }
+      .card h2 .tip, .card h2 .pill { font-size: 11px; }
+      .note, .hint { font-size: 12px; line-height: 1.65; }
+      .row { grid-template-columns: 1fr; gap: 6px; margin: 12px 0; align-items: stretch; }
+      .row > label { font-size: 13.5px; line-height: 1.5; color: var(--sub); }
+      .row > label .pill { margin-left: 3px; }
+      .ctl { gap: 8px; align-items: stretch; }
+      .ctl > input, .ctl > select { flex: 1 1 100%; }
+      .ctl > input.has-pick { padding-right: 12px; }
+      .ctl > select.pick { position: static; width: 100%; transform: none; margin-top: 0; }
+      input[type="text"], select, textarea { min-height: 44px; font-size: 16px; padding: 10px 12px; border-radius: 10px; }
+      textarea { min-height: 112px; }
+      button.primary, button.mini, button.ghost { min-height: 40px; font-size: 14px; }
+      button.primary { padding: 10px 16px; }
+      button.mini { padding: 8px 12px; }
+      .ctl > button.mini { min-height: 40px; font-size: 13px; padding: 8px 12px; }
+      .multi { flex: 1 1 100%; }
+      .multi-btn { min-height: 46px; font-size: 15px; padding: 11px 13px; color: var(--ink); border-radius: 10px; }
+      .multi-panel { max-height: 52vh; padding: 10px 8px; border-radius: 12px; }
+      .multi-head { gap: 6px; }
+      .multi-head .mini { min-height: 34px; padding: 6px 11px; }
+      .multi-hint { font-size: 11px; }
+      .multi-item { padding: 10px 8px; gap: 3px 10px; }
+      .multi-item input { width: 18px; height: 18px; }
+      .multi-item .mi-name { font-size: 14px; }
+      .multi-item .mi-note { font-size: 11.5px; line-height: 1.45; }
+      #proto-ports .pp-head { margin-top: 14px; padding-top: 10px; }
+      #proto-ports .prow { flex-wrap: wrap; align-items: center; gap: 7px 8px; padding: 11px 0; }
+      #proto-ports .pitem { flex: 1 1 100%; flex-wrap: wrap; align-items: center; gap: 8px; }
+      #proto-ports .pitem label { flex: 1 1 130px; font-size: 13.5px; white-space: normal; overflow: visible; text-overflow: clip; }
+      #proto-ports .pitem .ctl { flex: 1 1 auto; min-width: 120px; flex-wrap: nowrap; }
+      #proto-ports .pitem .port-input { flex: 1 1 100px; width: auto; min-width: 84px; max-width: 120px; min-height: 42px; font-size: 16px; }
+      #proto-ports .pitem select.mini { min-height: 34px; font-size: 12px; }
+      #proto-ports select.ver { min-height: 34px; }
+      #proto-ports .prow-note { display: block; flex: 1 1 100%; white-space: normal; overflow: visible; text-overflow: clip; font-size: 11.5px; line-height: 1.45; }
+      #proto-ports .prow > button { min-height: 34px; min-width: 34px; padding: 5px 11px; align-self: flex-start; }
+      .cmdlist { gap: 0; }
+      .crow { flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 9px 2px; }
+      .crow code { flex: 1 1 calc(100% - 78px); white-space: normal; overflow: visible; text-overflow: clip; word-break: break-all; font-size: 12px; line-height: 1.55; }
+      .crow .cdesc { flex: 1 1 100%; max-width: none; font-size: 11.5px; line-height: 1.5; order: 3; }
+      .crow button { flex: 0 0 auto; min-height: 34px; padding: 5px 11px; }
+      .out-tools { gap: 8px; margin: 12px 0; }
+      .out-tools label { flex: 1 1 100%; justify-content: space-between; font-size: 13px; }
+      .out-tools select { flex: 1 1 auto; width: auto; min-height: 42px; }
+      .out-tools #copy, .out-tools #reset { flex: 1 1 0; min-height: 44px; }
+      #output-card { scroll-margin-bottom: 90px; }
+      #cmd { min-height: 190px; max-height: 42vh; font-size: 13px; line-height: 1.6; }
+      footer { margin-top: 22px; padding: 0 4px; font-size: 11.5px; line-height: 1.75; }
+      .mobile-dock {
+        position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+        background: rgba(11,16,32,.94);
+        border-top: 1px solid var(--line);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 -8px 24px rgba(0,0,0,.18);
+      }
+      body.light-mode .mobile-dock { background: rgba(244,247,252,.95); }
+      .mobile-dock .dock-btn {
+        display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+        min-height: 44px; padding: 0 13px; border-radius: 11px;
+        border: 1px solid var(--line); background: var(--button-bg-dark);
+        color: var(--ink); font-family: inherit; font-size: 13.5px; font-weight: 600; line-height: 1; text-decoration: none; cursor: pointer;
+      }
+      .mobile-dock .dock-btn:hover { text-decoration: none; }
+      .mobile-dock .dock-btn.primary { flex: 1 1 auto; background: var(--acc); border-color: var(--acc); color: #fff; }
+      .mobile-dock .dock-btn.icon-only { width: 44px; padding: 0; font-size: 16px; }
+    }
+    @media (max-width: 420px) {
+      .wrap { padding-left: 10px; padding-right: 10px; }
+      header { padding-left: 14px; padding-right: 54px; }
+      header h1 { font-size: 19px; }
+      .card { padding: 14px 12px; }
+      #proto-ports .pitem label { flex: 1 1 100%; }
+      #proto-ports .pitem .ctl { flex: 1 1 100%; }
+      .out-tools #copy, .out-tools #reset { flex: 1 1 100%; }
+      .mobile-dock { gap: 6px; padding-left: 10px; padding-right: 10px; }
+      .mobile-dock .dock-btn { padding: 0 10px; font-size: 13px; }
+    }
+
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <button id="theme-btn" class="theme-btn" title="切换深色/浅色模式">☀️</button>
+    <h1>Singbox-Manager 🧰 一键SSH命令生成器<span class="ver">__VERSION__</span></h1>
+    <p>
+      脚本分发：<a href="https://dl.hand.cc.cd/install.sh" target="_blank">dl.hand.cc.cd</a>
+      　|　<a href="https://sbm.hand.cc.cd/guide/" target="_blank" rel="noopener">📖 订阅设置教程</a>
+      　|　其他命令查询：<a href="https://pkg.tbbbk.com/" target="_blank">pkg.tbbbk.com</a>（Linux 应用安装器 · 180+ 应用一键安装命令）
+    </p>
+  </header>
+
+  <!-- ================= Tab 1 : 一键安装命令 ================= -->
+  <section id="tab-sbm" class="tabpane active">
+    <div class="grid">
+      <div class="col">
+      <section class="card">
+        <h2>⓪ 内核选择 <span class="tip">切换协议集合与安装脚本；已填参数保留</span></h2>
+        <div class="row">
+          <label>代理内核 <span class="pill">kernel</span></label>
+          <div class="ctl">
+            <select id="kernel" class="has-hint">
+              <option value="singbox" selected>sing-box（默认）</option>
+              <option value="xray">Xray（内置 lib-xray 套件）</option>
+              <option value="mihomo">mihomo（内置 lib-mihomo 套件）</option>
+            </select>
+            <span class="hint-inline">切换内核只改协议名称与命令，不清空已填端口/UUID</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>① 协议与端口 <span class="tip">勾选要启用的协议，端口就在本卡片下方填写</span></h2>
+        <div class="row">
+          <label>启用协议 <span class="pill" id="proto-kernel-tag">singbox</span></label>
+          <div class="ctl">
+            <div class="multi" id="proto-multi">
+              <button type="button" class="multi-btn" id="proto-toggle" aria-expanded="false">
+                <span id="proto-summary">未启用任何协议</span><span class="caret">▾</span>
+              </button>
+              <div class="multi-panel" id="proto-panel" style="display:none">
+                <div class="multi-head">
+                  <button type="button" class="mini" id="proto-all">全选</button>
+                  <button type="button" class="mini" id="proto-clear">清空</button>
+                  <span class="multi-hint" id="proto-hint">列表随内核切换</span>
+                </div>
+                <div id="proto-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <p class="note" id="proto-note">勾选后在本卡片填写端口，留空自动分配随机端口。切换内核或取消勾选时，已填端口会保留，但只为勾选的协议生成命令。</p>
+        <div id="proto-ports-wrap" style="display:none">
+          <div class="pp-head">协议端口 <span class="tip">每个已启用协议一行；留空用默认值</span></div>
+          <div id="proto-ports"></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>③ SNI 配置 <span class="tip">Reality 留空自动检测；其他协议 www.apple.com</span></h2>
+        <div class="row">
+          <label>Reality 伪装域名 <span class="pill">vl_sni</span></label>
+          <div class="ctl">
+            <input type="text" id="vl_sni" class="has-pick" placeholder="留空自动检测，或输入域名">
+            <select class="pick sni-pick" data-target="vl_sni"><option value="">自动检测</option><option value="auto">自动检测（显式）</option></select>
+          </div>
+        </div>
+        <div id="reality-key-wrap" style="display:none">
+        <div class="row">
+          <label>固定 Reality 密钥 <span class="pill">reality_private</span></label>
+          <div class="ctl">
+            <select id="reality-key-mode" class="has-hint">
+              <option value="" selected>不固定（自动生成）</option>
+              <option value="on">使用固定密钥对</option>
+            </select>
+            <span class="hint-inline">私钥敏感，仅在需要保留公钥时启用</span>
+          </div>
+        </div>
+        <div id="reality-key-extra" style="display:none">
+          <div class="row">
+            <label>Reality 私钥 <span class="pill">reality_private</span></label>
+            <input type="password" id="reality-private" placeholder="粘贴 PrivateKey，不会自动预填">
+          </div>
+          <div class="row">
+            <label>Reality 公钥 <span class="pill">reality_public</span></label>
+            <input type="text" id="reality-public" placeholder="粘贴 PublicKey">
+          </div>
+          <p class="note">私钥和公钥必须同时填写；只填一项会重新生成密钥对。私钥请勿泄露。</p>
+        </div>
+        </div>
+        <div class="sep"></div>
+        <div class="row" data-kernel="singbox">
+          <label>VLESS+XUDP+Reality SNI <span class="pill">vx_sni</span></label>
+          <div class="ctl">
+            <input type="text" id="vx_sni" class="has-pick" placeholder="留空默认 www.bing.com（Reality）；输入 auto 自动检测">
+            <select class="pick sni-pick" data-target="vx_sni"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <div class="row" data-kernel="singbox"><label id="lbl-tu-sni">TUIC SNI <span class="pill">tu_sni</span></label>
+          <div class="ctl">
+            <input type="text" id="tu_sni" class="has-pick" placeholder="留空默认 www.apple.com；输入 auto 自动检测">
+            <select class="pick sni-pick" data-target="tu_sni"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <div class="row" data-kernel="singbox"><label>AnyTLS SNI <span class="pill">any_sni</span></label>
+          <div class="ctl">
+            <input type="text" id="any_sni" class="has-pick" placeholder="留空默认 www.apple.com；输入 auto 自动检测">
+            <select class="pick sni-pick" data-target="any_sni"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <label id="lbl-hy-sni">Hysteria2 SNI <span class="pill">hy_sni</span></label>
+          <div class="ctl">
+            <input type="text" id="hy_sni" class="has-pick" placeholder="留空默认 www.apple.com；输入 auto 自动检测">
+            <select class="pick sni-pick" data-target="hy_sni"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <p class="note"><b>SNI 安全提示：</b>不要使用 Cloudflare/Akamai 等代理或 CDN 域名作为 SNI，不确定就留空（内置默认值）。</p>
+      </section>
+
+      <section class="card">
+        <h2>⑤ VLESS-回源 <span class="tip">启用后填写源站信息；mihomo 支持 XHTTP、WS 或同端口双开</span></h2>
+        <div class="row">
+          <label>启用 CDN <span class="pill">ws_mode</span></label>
+          <div class="ctl">
+            <select id="ws-mode" class="has-hint">
+              <option value="" selected>不启用 CDN</option>
+              <option value="cdn">启用 CDN（Cloudflare 中转）</option>
+            </select>
+            <span class="hint-inline">选择后再填域名/证书</span>
+          </div>
+        </div>
+        <div id="ws-extra" style="display:none">
+        <div class="row" data-kernel="mihomo" style="display:none">
+          <label>回源传输 <span class="pill">cdn_transport</span></label>
+          <div class="ctl">
+            <select id="mh-cd-transport" class="tight">
+              <option value="xhttp" selected>XHTTP（默认）</option>
+              <option value="ws">WebSocket</option>
+              <option value="both">both（同一端口同时开 ws + xhttp，路径不同）</option>
+            </select>
+            <span class="hint-inline">双开时在同一源站端口按路径分流（默认 /xhttp 与 /ws），生成两条链接。</span>
+          </div>
+        </div>
+        <p class="note" data-kernel="xray" style="display:none">Xray 的 WS、XHTTP、gRPC 必须使用不同回源端口；不再提供 nginx/mux 共端口分流，请分别配置 CDN 回源规则。</p>
+        <div class="row" data-kernel="xray" style="display:none">
+          <label>回源协议 <span class="pill">cd_transports</span></label>
+          <div class="ctl">
+            <label class="cb"><input type="checkbox" name="cd_transport_cb" value="ws" checked> WS（wspt）</label>
+            <label class="cb"><input type="checkbox" name="cd_transport_cb" value="xhttp"> XHTTP（xwpt）</label>
+            <label class="cb"><input type="checkbox" name="cd_transport_cb" value="grpc"> gRPC（gwpt）</label>
+          </div>
+        </div>
+        <div class="row">
+          <label><span id="lbl-wspt">源站回源端口（TLS）</span> <span class="pill">wspt</span></label>
+          <div class="ctl">
+            <input type="text" class="port-input has-hint" id="wspt" placeholder="留空用默认" inputmode="numeric">
+            <span class="hint-inline">源站监听/回源端口；CF Origin Rule 可把 443 改写为此端口</span>
+            <button type="button" class="mini" id="rand-wspt" title="填入随机端口（10000-65535）">🎲</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>CF 优选域名 <span class="pill">cdn_host</span></label>
+          <div class="ctl">
+            <input type="text" id="cdn_host" class="has-pick" placeholder="留空默认 saas.sin.fan">
+            <select class="pick cdn-pick" data-target="cdn_host"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <label>CDN 转发端口 <span class="pill">cdn_port</span></label>
+          <div class="ctl">
+            <select id="cdn_port" class="tight">
+              <option value="443" selected>443</option>
+              <option value="2053">2053</option>
+              <option value="2083">2083</option>
+              <option value="2087">2087</option>
+              <option value="2096">2096</option>
+              <option value="8443">8443</option>
+            </select>
+            <span class="hint-inline">客户端连接 CDN 的边缘端口</span>
+          </div>
+        </div>
+        <div class="row" data-kernel="xray" style="display:none" id="cd-xh-row">
+          <label>XHTTP 回源端口 <span class="pill">xwpt</span></label>
+          <div class="ctl">
+            <input type="text" class="port-input" id="xwpt" placeholder="留空用默认" inputmode="numeric">
+            <button type="button" class="mini" id="rand-xwpt" title="填入随机端口（10000-65535）">🎲</button>
+          </div>
+        </div>
+        <div class="row" data-kernel="xray" style="display:none" id="cd-gr-row">
+          <label>gRPC 回源端口 <span class="pill">gwpt</span></label>
+          <div class="ctl">
+            <input type="text" class="port-input" id="gwpt" placeholder="留空用默认" inputmode="numeric">
+            <button type="button" class="mini" id="rand-gwpt" title="填入随机端口（10000-65535）">🎲</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>CDN 回源域名 <span class="pill">ws_cdn_sni</span> <b style="color:var(--warn)">必填</b></label>
+          <input type="text" id="ws_cdn_sni" placeholder="必填：回源域名=SNI/Host（如 ws.example.com）">
+        </div>
+        <div class="row">
+          <label>源站证书 <span class="pill">ws_cert_mode</span></label>
+          <div class="ctl">
+            <select id="ws_cert_mode" class="has-hint">
+              <option value="self" selected>自签证书（Cloudflare Full，推荐）</option>
+              <option id="ws-cert-custom-option" value="custom">自定义证书（Cloudflare Full Strict / Origin CA）</option>
+            </select>
+            <span class="hint-inline">自签证书自动生成，无需上传</span>
+          </div>
+        </div>
+        <div id="mh-custom-cert" style="display:none">
+          <div class="row">
+            <label for="mh-cdn-cert">源站证书路径</label>
+            <input type="text" id="mh-cdn-cert" placeholder="目标服务器上的 PEM 文件，如 /etc/certs/origin.pem">
+          </div>
+          <div class="row">
+            <label for="mh-cdn-key">源站私钥路径</label>
+            <input type="text" id="mh-cdn-key" placeholder="目标服务器上的私钥文件，如 /etc/certs/origin.key">
+          </div>
+        </div>
+        <div id="ws-custom-cert" style="display:none">
+        <div class="row" id="row-ws-cert-content">
+          <label>源站证书（PEM，仅自定义） <span class="pill">cert</span></label>
+          <textarea id="ws_cert_content" rows="5" placeholder="粘贴 PEM 证书全文，如：&#10;-----BEGIN CERTIFICATE-----&#10;MIIE...&#10;-----END CERTIFICATE-----"></textarea>
+        </div>
+        <div class="row" id="row-ws-key-content">
+          <label>源站私钥（PEM，仅自定义） <span class="pill">key</span></label>
+          <textarea id="ws_key_content" rows="5" placeholder="粘贴 PEM 私钥全文，如：&#10;-----BEGIN PRIVATE KEY-----&#10;MIIE...&#10;-----END PRIVATE KEY-----"></textarea>
+        </div>
+        </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>⑦ MTProxy <span class="tip">独立 Go 版（mtg），不依赖 sing-box</span></h2>
+        <div class="row">
+          <label>启用 MTProxy <span class="pill">mtp</span></label>
+          <div class="ctl">
+            <select id="mtp-mode" class="has-hint">
+              <option value="" selected>不启用 MTProxy</option>
+              <option value="on">启用 MTProxy（mtg）</option>
+            </select>
+            <span class="hint-inline">选择后再填监听端口</span>
+          </div>
+        </div>
+        <div id="mtp-extra" style="display:none">
+          <div class="row">
+            <label>监听端口 <span class="pill">mtpt</span></label>
+            <input type="text" class="port-input" id="mtpt" placeholder="填写端口即启用，或点 🎲 随机" inputmode="numeric">
+          </div>
+          <div class="cmdlist" id="mtp-cmds"></div>
+        </div>
+      </section>
+      </div>
+
+      <div class="col">
+      <section class="card">
+        <h2>② 全局配置</h2>
+        <div class="row">
+          <label>UUID <span class="pill">uuid</span></label>
+          <div class="ctl">
+            <input type="text" id="uuid" placeholder="留空自动生成（VLESS/TUIC 共用）">
+            <button type="button" class="mini" id="gen-uuid">生成</button>
+          </div>
+        </div>
+        <div class="row">
+          <label>节点名称前缀 <span class="pill">name</span></label>
+          <input type="text" id="name" placeholder="如 HK，生成 HK-Reality / HK-HY2 等">
+        </div>
+        <div class="row">
+          <label>密码 <span class="pill">passwd</span></label>
+          <div class="ctl">
+            <input type="text" id="passwd" placeholder="留空自动生成（AnyTLS/HY2/TUIC）">
+            <button type="button" class="mini" id="gen-passwd">生成</button>
+          </div>
+        </div>
+        <div class="sep"></div>
+        <div class="row">
+          <label>高级网络设置 <span class="pill">advanced</span></label>
+          <div class="ctl">
+            <select id="advanced-net" class="has-hint">
+              <option value="" selected>不展开（使用默认值）</option>
+              <option value="on">展开：内核调优 / TUIC 0-RTT / DNS</option>
+            </select>
+            <span class="hint-inline">默认 net_tune=1、0-RTT=1、DNS 关闭</span>
+          </div>
+        </div>
+        <div id="advanced-net-extra" style="display:none">
+        <div class="row">
+          <label>网络内核调优 <span class="pill">net_tune</span></label>
+          <select id="net_tune">
+            <option value="1" selected>1 · BBR+fq+大缓冲（默认开启，root 生效）</option>
+            <option value="0">0 · 关闭</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>TUIC 0-RTT <span class="pill">tuic_zero_rtt</span></label>
+          <select id="tuic_zero_rtt">
+            <option value="1" selected>1 · 开启（默认，多次建连更快）</option>
+            <option value="0">0 · 关闭（兼容个别受限网络）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>DNS 加密解析 <span class="pill">dns_servers</span></label>
+          <div class="ctl">
+            <input type="text" id="dns_servers" placeholder="留空=关闭（默认）；如 https://1.1.1.1/dns-query,https://dns.google/resolve">
+          </div>
+        </div>
+        <div class="row">
+          <label>分享服务器 IP <span class="pill">server_ip</span></label>
+          <input type="text" id="server_ip" placeholder="留空自动探测；如 203.0.113.10">
+        </div>
+        <div class="row">
+          <label>直连域名 <span class="pill">direct_host</span></label>
+          <input type="text" id="direct_host" placeholder="留空使用服务器 IP；如 node.example.com">
+        </div>
+        <div class="row">
+          <label>调试日志 <span class="pill">debug_flag</span></label>
+          <select id="debug_flag">
+            <option value="0" selected>0 · 关闭</option>
+            <option value="1">1 · 开启 debug（排查完建议关闭）</option>
+          </select>
+        </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>④ Argo CF 隧道（VLESS + Argo）<span class="tip">与 CDN 回源使用不同本地端口</span></h2>
+        <div class="row">
+          <label>启用 Argo <span class="pill">argo</span></label>
+          <div class="ctl">
+            <select id="argo" class="has-hint">
+              <option value="" selected>不启用 Argo</option>
+              <option value="vlpt">启用 Argo（VLESS + Argo）</option>
+            </select>
+            <span class="hint-inline">选择启用后再填下方端口</span>
+          </div>
+        </div>
+        <div id="argo-extra" style="display:none">
+        <div class="row" data-kernel="mihomo" style="display:none">
+          <label for="mh-argo-transport">Argo 传输 <span class="pill">argo_transport</span></label>
+          <div class="ctl">
+            <select id="mh-argo-transport" class="tight">
+              <option value="xhttp" selected>XHTTP（默认）</option>
+              <option value="ws">WebSocket</option>
+              <option value="both">双开（XHTTP + WS）</option>
+            </select>
+            <span class="hint-inline">一个隧道、一个本地端口。双开时按不同路径分流（默认 /xhttp 与 /argo）；对外走 HTTPS 443。</span>
+          </div>
+        </div>
+        <div class="row" data-kernel="xray" style="display:none">
+          <label>Argo 传输 <span class="pill">argo_transport</span></label>
+          <div class="ctl">
+            <label class="cb"><input type="checkbox" name="argo_transport_cb" value="xhttp" checked> XHTTP（默认）</label>
+            <label class="cb"><input type="checkbox" name="argo_transport_cb" value="ws"> WebSocket</label>
+            <label class="cb"><input type="checkbox" name="argo_transport_cb" value="grpc"> gRPC</label>
+            <span class="hint-inline">临时隧道可多选：每个传输使用独立隧道、域名和本地回源端口（自 argo_pt 递增）。固定 Token 隧道一次只能选一个传输；多传输请分别配置独立 Token、域名和回源端口，不支持共用 Token/域名按 path 分流。</span>
+          </div>
+        </div>
+        <div class="row">
+          <label>CF 优选域名 <span class="pill">argo_cdn_host</span></label>
+          <div class="ctl">
+            <input type="text" id="argo_cdn_host" class="has-pick" placeholder="留空默认 saas.sin.fan（Argo 专属，独立于②）">
+            <select class="pick cdn-pick" data-target="argo_cdn_host"><option value="">选择…</option></select>
+          </div>
+        </div>
+        <div class="row" id="argo-edge-port-row">
+          <label>CDN 转发端口 <span class="pill">argo_cdn_port</span></label>
+          <div class="ctl">
+            <select id="argo_cdn_port" class="tight">
+              <option value="443" selected>443</option>
+              <option value="2053">2053</option>
+              <option value="2083">2083</option>
+              <option value="2087">2087</option>
+              <option value="2096">2096</option>
+              <option value="8443">8443</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <label>Argo 本地端口 <span class="pill">argo_pt</span></label>
+          <input type="text" class="port-input" id="argo_pt" placeholder="默认 8001（多传输时后续传输递增）" inputmode="numeric">
+        </div>
+        <div class="sep"></div>
+        <h3>Argo 固定隧道 <span class="tip">临时隧道留空即可</span></h3>
+        <div class="row">
+          <label>固定隧道域名 <span class="pill">agn</span></label>
+          <input type="text" id="agn" placeholder="如 argo.example.com，留空为临时隧道">
+        </div>
+        <div class="row">
+          <label>隧道 Token <span class="pill">agk</span></label>
+          <input type="text" id="agk" placeholder="ey 开头字符串或 {…} JSON">
+        </div>
+        </div>
+        <div class="sep"></div>
+      </section>
+
+      <section class="card" data-kernel="singbox">
+        <h2>⑥ SOCKS5 账号 <span class="tip">填写 socks5pt 后生效</span></h2>
+        <div class="row">
+          <label>启用 SOCKS5 <span class="pill">socks5</span></label>
+          <div class="ctl">
+            <select id="socks5-mode" class="has-hint">
+              <option value="" selected>不启用 SOCKS5</option>
+              <option value="on">启用 SOCKS5（用户名/密码认证）</option>
+            </select>
+            <span class="hint-inline">选择后再填端口和账号</span>
+          </div>
+        </div>
+        <div id="socks5-extra" style="display:none">
+          <div class="row">
+            <label>SOCKS5 端口 <span class="pill">socks5pt</span></label>
+            <input type="text" class="port-input" id="socks5pt" placeholder="留空用默认" inputmode="numeric">
+          </div>
+          <div class="row">
+            <label style="white-space:nowrap">SOCKS5 用户名 <span class="pill">socks5_username</span></label>
+            <div class="ctl">
+              <input type="text" id="socks5-username" placeholder="默认 user，或点右侧按钮">
+              <button type="button" class="mini" id="gen-s5user">生成</button>
+            </div>
+          </div>
+          <div class="row">
+            <label>SOCKS5 密码 <span class="pill">socks5_password</span></label>
+            <div class="ctl">
+              <input type="text" id="socks5-password" placeholder="留空随机生成，或点右侧按钮">
+              <button type="button" class="mini" id="gen-s5pass">生成</button>
+            </div>
+          </div>
+          <div class="sep"></div>
+          <div class="row">
+            <label>源地址白名单 <span class="pill">socks5_wl_flag</span></label>
+            <div class="ctl">
+              <select id="socks5-wl-mode" class="has-hint">
+                <option value="" selected>不启用白名单</option>
+                <option value="on">启用 iptables 白名单</option>
+              </select>
+              <span class="hint-inline">未安装 iptables 的系统不会生效</span>
+            </div>
+          </div>
+          <div id="socks5-wl-extra" style="display:none">
+            <div class="row">
+              <label>允许的 IP/CIDR <span class="pill">socks5_ips</span></label>
+              <input type="text" id="socks5-ips" placeholder="如 1.2.3.4,10.0.0.0/8,2001:db8::/32">
+            </div>
+            <p class="note">多个地址用英文逗号分隔；启用后仅这些来源可访问 SOCKS5 端口。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>⑧ 订阅设置 <span class="tip">可选；使用 sub-worker 固定订阅</span></h2>
+        <div class="row">
+          <label>启用订阅 <span class="pill">sub</span></label>
+          <div class="ctl">
+            <select id="sub-mode" class="has-hint">
+              <option value="" selected>不启用固定订阅</option>
+              <option value="on">启用 Worker 固定订阅</option>
+              <option value="substore">启用 Sub-Store 直报（裸链接）</option>
+            </select>
+            <span class="hint-inline">选择后再填下方对应字段</span>
+          </div>
+        </div>
+        <div id="sub-extra" style="display:none">
+        <div class="row">
+          <label>订阅域名 <span class="pill">sub_domain</span></label>
+          <input type="text" id="sub-domain" placeholder="如 https://sbsub.example.com 或 https://xxx.workers.dev">
+        </div>
+        <div class="row">
+          <label>订阅密钥 <span class="pill">sub_token</span></label>
+          <input type="text" id="sub-token" placeholder="sub-worker 的 TOKEN（建议 UUID）">
+        </div>
+        <p class="note">
+          需先部署
+          <a href="https://github.com/famintt/sub-worker" target="_blank" rel="noopener">sub-worker</a>：
+          创建 KV 绑定 <code>SUBS</code>，设置 Secret <code>TOKEN</code>，再把 Worker 域名和同一个 TOKEN 填到上面两行。
+          两项都填写后才会启用 Worker 订阅；留空则使用原临时订阅模式。
+          <a href="https://sbm.hand.cc.cd/guide/" target="_blank" rel="noopener">📖 图文教程（15 分钟）</a>
+        </p>
+        </div>
+        <div id="substore-extra" style="display:none">
+        <div class="row">
+          <label>Sub-Store 后端 <span class="pill">sub_domain</span> <b style="color:var(--warn)">必填</b></label>
+          <input type="text" id="ss-domain" placeholder="如 https://sub.example.com（Sub-Store backend 地址）">
+        </div>
+        <div class="row">
+          <label>API Token <span class="pill">sub_token</span></label>
+          <input type="text" id="ss-token" placeholder="可选；后端反代加密码时填写">
+        </div>
+        <div class="row">
+          <label>共享订阅 <span class="pill">sub_shared</span></label>
+          <div class="ctl">
+            <select id="ss-shared" class="has-hint">
+              <option value="" selected>否 · 每台 VPS 一条独立订阅</option>
+              <option value="1">是 · 多机上报到同一条订阅（段落覆盖）</option>
+            </select>
+            <span class="hint-inline">共享时订阅名=下方名称</span>
+          </div>
+        </div>
+        <div class="row">
+          <label>订阅名 <span class="pill">sub_shared_name / sub_machine</span></label>
+          <input type="text" id="ss-name" placeholder="共享=myfleet（多机一致）；独立=本机名如 vpsA">
+        </div>
+        <div class="row">
+          <label>分组 <span class="pill">sub_collection</span></label>
+          <input type="text" id="ss-collection" placeholder="可选；归入 Sub-Store 组合订阅（独立模式）">
+        </div>
+        <div class="row">
+          <label>输出格式 <span class="pill">sub_target</span></label>
+          <select id="ss-target" class="tight">
+            <option value="SingBox" selected>SingBox</option>
+            <option value="ClashMeta">ClashMeta</option>
+            <option value="JSON">JSON</option>
+          </select>
+        </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>⑨ 执行动作 <span class="tip">尾部参数</span></h2>
+        <div class="row">
+          <label>执行动作</label>
+          <select id="sbm-tail">
+            <option value="rep">rep · 覆盖式安装（清空后按配置重建）</option>
+            <option value="ins">ins · 追加式安装（保留节点，追加新节点）</option>
+          </select>
+        </div>
+        <div class="row">
+          <label>命令形式</label>
+          <select id="cmd-form">
+            <option value="install">未安装 · 用安装脚本（自动下载并安装）</option>
+            <option value="sbm">已安装 · 直接调用 sbm 命令</option>
+          </select>
+        </div>
+        <div class="row" id="row-install-src">
+          <label>安装源（仅安装脚本形式）</label>
+          <select id="install-src">
+            <option value="release">GitHub Release（推荐，经 SHA256 强校验）</option>
+            <option value="raw">dl.hand.cc.cd（备用直链）</option>
+            <option value="custom">自定义域名（自部署 Worker 后填入）</option>
+          </select>
+          <div class="row" id="row-custom-domain" style="display:none">
+            <label>自定义分发域名</label>
+            <input type="text" id="custom-dl-domain" placeholder="如 hand.cc.cd（Worker 自定义域，不带协议）">
+          </div>
+        </div>
+      </section>
+
+      </div>
+
+      <section class="card span2">
+        <h2>sbm 快捷指令速查 <span class="tip">安装完成后即可在服务器直接使用</span></h2>
+        <div class="cmdlist" id="sbm-cmds"></div>
+      </section>
+    </div>
+  </section>
+
+  <!-- ================= 输出区 ================= -->
+  <div class="grid">
+    <section class="card span2" id="output-card">
+      <h2>生成的 SSH 一键命令 <span class="pill" id="out-script">sb.sh</span></h2>
+      <div class="out-tools">
+        <label>下载方式
+          <select id="dl">
+            <option value="curl">curl</option>
+            <option value="wget">wget</option>
+          </select>
+        </label>
+        <button id="copy" class="primary" type="button">📋 复制命令</button>
+        <button id="reset" class="ghost" type="button">♻️ 重置表单</button>
+      </div>
+      <p id="cmd-error" class="note" role="alert" style="display:none;color:var(--err)"></p>
+      <textarea id="cmd" readonly spellcheck="false"></textarea>
+      <p class="hint">提示：整段复制粘贴到 SSH 终端回车即可执行（多行 \ 续行符已处理好）。字符串值已用英文单引号包裹，含特殊字符的密码也不会被截断；留空的项目不会出现在命令里。</p>
+    </section>
+  </div>
+
+  <div class="mobile-dock" aria-label="移动端快捷操作">
+    <a class="dock-btn" href="#output-card">⌨️ 命令</a>
+    <button id="mobile-copy" class="dock-btn primary" type="button">📋 复制命令</button>
+    <button id="mobile-top" class="dock-btn icon-only" type="button" aria-label="回到顶部">↑</button>
+  </div>
+
+  <footer>
+    本页面为 Singbox-Manager（fork 自 famintt/Singbox-Manager）的一键命令生成辅助界面，仅供学习交流，请遵守所在地法律法规。
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $id = function (x) { return document.getElementById(x); };
+  var val = function (x) { var e = $id(x); return e ? String(e.value).trim() : ''; };
+
+  // 分发域名：部署 Worker 时通过环境变量 SBM_DL_DOMAIN 注入；未设置时用默认值
+  var RELEASE_BASE = (window.SBM_DL_BASE ? 'https://' + window.SBM_DL_BASE : 'https://dl.hand.cc.cd') + '/install.sh';
+  var RAW_BASE = 'https://dl.hand.cc.cd/install.sh';
+
+  var XM_CMDS = [
+    ['xm', '打开交互式主菜单（Xray 内核）'],
+    ['xm help', '查看命令用法'],
+    ['xm list', '查看节点与分享链接'],
+    ['xm status', '运行状态'],
+    ['xm sub url', '查看/生成订阅链接'],
+    ['xm sub status', '查看订阅服务状态'],
+    ['xm logs', '查看运行日志（最近100行）'],
+    ['xm log_stop', '查看服务停止原因'],
+    ['xm rep', '覆盖式一键安装（按环境变量重建节点）'],
+    ['xm ins', '追加式一键安装（保留已有节点）'],
+    ['xm delall', '删除全部节点并重启服务'],
+    ['xm restore', '恢复最近一次备份'],
+    ['xm un', '卸载'],
+  ];
+  var SBM_CMDS = [
+    ['sbm', '打开交互式主菜单'],
+    ['sbm help', '查看命令用法'],
+    ['sbm list', '查看节点与分享链接'],
+    ['sbm sub url', '查看/生成订阅链接'],
+    ['sbm sub status', '查看订阅服务状态'],
+    ['sbm logs', '查看运行日志（最近100行）'],
+    ['sbm log_stop', '查看服务停止原因'],
+    ['sbm rep', '覆盖式一键安装（按环境变量重建节点）'],
+    ['sbm ins', '追加式一键安装（保留已有节点）'],
+    ['sbm delall', '删除全部节点并重启服务'],
+    ['sbm un', '卸载 Singbox Manager'],
+    ['systemctl status singbox-manager', '查看服务状态（systemd）'],
+    ['journalctl -u singbox-manager -e --no-pager', '查看服务日志（systemd）'],
+    ['tail -n 100 /usr/local/etc/singbox-manager/logs/sing-box.log', '查看 sing-box 运行日志（最近100行）'],
+    ['cat /usr/local/etc/singbox-manager/config.json', '查看生成的 sing-box 配置'],
+    ['ls -l /usr/local/etc/singbox-manager/certs/', '查看托管证书文件']
+  ];
+
+  var MTP_CMDS = [
+    ['mtp info', '查看已安装服务连接信息（tg://proxy 链接）'],
+    ['mtp restart', '重启 MTProxy 服务'],
+    ['mtp un', '全量卸载并清理（服务/二进制/配置）']
+  ];
+
+  /* ---------------- helpers ---------------- */
+  function isNum(v) { return /^-?\d+(\.\d+)?$/.test(v); }
+  // PEM 内容转标准 base64（btoa 仅支持 Latin1，先做 UTF-8 编码避免多字节报错）
+  function b64(s) {
+    return btoa(unescape(encodeURIComponent(s)));
+  }
+  // sbm 约定：数字裸写，字符串值用英文单引号包裹
+  function qv(v) {
+    if (v === '') return "''";
+    if (isNum(v)) return v;
+    return "'" + v.replace(/'/g, "'\\''") + "'";
+  }
+  function numEnv(k, id, envs) {
+    var v = val(id);
+    if (v) envs.push([k, isNum(v) ? v : qv(v)]);
+  }
+  function strEnv(k, id, envs) {
+    var v = val(id);
+    if (v) envs.push([k, qv(v)]);
+  }
+  function wrapCmd(envs, tail) {
+    var form = val('cmd-form') || 'install';
+    if (form === 'sbm') {
+      var s = '';
+      envs.forEach(function (p) {
+        if (p[1] !== '' && p[1] != null) s += p[0] + '=' + p[1] + ' ';
+      });
+      var handle = val('kernel') === 'xray' ? 'xm' : (val('kernel') === 'mihomo' ? 'mmb' : 'sbm');
+      return s + handle + (tail ? ' ' + tail : '');
+    }
+    var url;
+    if (val('install-src') === 'custom') {
+      var d = val('custom-dl-domain').replace(/^https?:\/\//, '').replace(/\/$/, '');
+      url = d ? ('https://' + d + '/install.sh') : RELEASE_BASE;
+    } else {
+      url = val('install-src') === 'raw' ? RAW_BASE : RELEASE_BASE;
+    }
+    var dl = val('dl') || 'curl';
+    // 首选用户选择的下载器，失败（如 Alpine 无 curl）自动回退另一种，避免
+    // `bash <(curl ...)` 在精简系统上静默失败（v1.6.0）。
+    // curl 走 -4（IPv4 优先，避免 AAAA 优先而目标机无 IPv6 出口时的 connection reset），
+    // 老版本 curl 不认识 -4 时退回普通调用。
+    var fetcher = dl === 'curl'
+      ? ('curl -4 -fsSL ' + url + ' 2>/dev/null || curl -fsSL ' + url + ' 2>/dev/null || wget -qO- ' + url)
+      : ('wget -qO- ' + url + ' 2>/dev/null || curl -4 -fsSL ' + url + ' 2>/dev/null || curl -fsSL ' + url);
+    var s2 = '';
+    envs.forEach(function (p) {
+      if (p[1] !== '' && p[1] != null) s2 += p[0] + '=' + p[1] + ' \\\n';
+    });
+    return s2 + 'bash <(' + fetcher + ')' + (tail ? ' ' + tail : '');
+  }
+  function genUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+    });
+  }
+  // 纯字母数字密码（不含易混淆的 0/O/1/l/I），无转义隐患
+  function genPassword() {
+    var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+    var arr = new Uint8Array(16);
+    if (window.crypto && crypto.getRandomValues) crypto.getRandomValues(arr);
+    else for (var i = 0; i < 16; i++) arr[i] = Math.random() * 256 | 0;
+    return Array.prototype.map.call(arr, function (x) { return chars[x % chars.length]; }).join('');
+  }
+  async function copyText(t) {
+    try { await navigator.clipboard.writeText(t); return true; }
+    catch (e) {
+      var ta = document.createElement('textarea');
+      ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove(); return ok;
+    }
+  }
+  function flashBtn(btn, ok) {
+    if (!btn) return;
+    var old = btn.getAttribute('data-old') || btn.textContent;
+    btn.setAttribute('data-old', old);
+    btn.textContent = ok ? '✅ 已复制' : '❌ 复制失败';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function () { btn.textContent = old; }, 1200);
+  }
+
+  /* ---------------- 速查列表渲染 ---------------- */
+  function renderCmdList(id, rows) {
+    var box = $id(id);
+    if (!box) return;
+    box.innerHTML = '';
+    rows.forEach(function (r) {
+      var div = document.createElement('div');
+      div.className = 'crow';
+      var code = document.createElement('code');
+      code.textContent = r[0];
+      code.title = r[0];
+      var desc = document.createElement('span');
+      desc.className = 'cdesc';
+      desc.textContent = r[1];
+      var btn = document.createElement('button');
+      btn.className = 'mini';
+      btn.type = 'button';
+      btn.textContent = '复制';
+      btn.addEventListener('click', async function () {
+        flashBtn(btn, await copyText(r[0]));
+      });
+      div.appendChild(code); div.appendChild(desc); div.appendChild(btn);
+      box.appendChild(div);
+    });
+  }
+
+  /* ---------------- ① 协议勾选与端口卡片 ---------------- */
+  // 三个内核各自的协议清单：sbm/xm 用环境变量名（vlrt…），mihomo 用自己的协议名 + --ports 规格。
+  var PROTO_DEFS = {
+    singbox: [
+      { id: 'vlrt', label: 'VLESS+Vision+Reality', note: 'TCP · Reality', port: '443' },
+      { id: 'vxpt', label: 'VLESS+XUDP+Reality', note: 'TCP · Reality · XUDP', port: '5444' },
+      { id: 'anypt', label: 'AnyTLS', note: 'TCP · TLS', port: '5443' },
+      { id: 'tupt', label: 'TUIC v5', note: 'UDP · QUIC', port: '10443' },
+      { id: 'hypt', label: 'Hysteria2', note: 'UDP · QUIC', port: '11443' },
+      { id: 'snpt', label: 'Snell v5/v6', note: 'TCP · PSK', port: '24443', ver: ['5', '6'] }
+    ],
+    xray: [
+      { id: 'vlrt', label: 'VLESS+Vision+Reality', note: 'TCP · Reality', port: '443' },
+      { id: 'xrpt', label: 'VLESS+XHTTP+Reality', note: 'TCP · XHTTP', port: '8443' },
+      { id: 'grpt', label: 'VLESS+Reality gRPC', note: 'TCP · gRPC', port: '8444' },
+      { id: 'tupt', label: 'TUIC v5', note: 'UDP · QUIC', port: '10443' },
+      { id: 'hypt', label: 'Hysteria2', note: 'UDP · QUIC', port: '11443' }
+    ],
+    mihomo: [
+      { id: 'vless-reality', label: 'VLESS+Vision+Reality', note: 'TCP · Reality', port: '24443' },
+      { id: 'vless-xhttp-reality', label: 'VLESS+XHTTP+Reality', note: 'TCP · XHTTP', port: '24451' },
+      { id: 'anytls', label: 'AnyTLS', note: 'TCP · TLS', port: '24446' },
+      { id: 'tuic', label: 'TUIC v5', note: 'UDP · QUIC', port: '24447' },
+      { id: 'hy2', label: 'Hysteria2', note: 'UDP · QUIC', port: '24448' },
+      { id: 'socks5', label: 'SOCKS5', note: 'TCP/UDP', port: '24449' },
+      { id: 'snell', label: 'Snell v5/v6', note: 'TCP · PSK', port: '24450', ver: ['5', '6'] }
+    ]
+  };
+  // 每个内核记住自己的勾选与端口，切换内核不丢参数
+  var protoState = { singbox: {}, xray: {}, mihomo: {} };
+  var protoKernelCache = '';
+  // 端口留空 = 随机端口：每个内核/协议固定记住一个，界面与命令保持一致
+  var randPortSeen = { singbox: {}, xray: {}, mihomo: {} };
+  var protoDrafts = { singbox: {}, xray: {}, mihomo: {} };
+
+  function currentKernel() {
+    var k = val('kernel');
+    return k === 'xray' || k === 'mihomo' ? k : 'singbox';
+  }
+  function protoDefs(k) { return PROTO_DEFS[k || currentKernel()] || []; }
+  function randPort() { return 10000 + Math.floor(Math.random() * 55536); }
+  function canonicalPort(value) {
+    return /^[0-9]+$/.test(value) && Number(value) >= 1 && Number(value) <= 65535 ? String(Number(value)) : '';
+  }
+  function pickRandomPort(used) {
+    var candidate = randPort();
+    while (used.has(String(candidate))) candidate = candidate === 65535 ? 10000 : candidate + 1;
+    return String(candidate);
+  }
+  function reservedPorts(k) {
+    var ports = [];
+    if (val('argo') === 'vlpt') ports.push(val('argo_pt') || '8001');
+    if (val('ws-mode') === 'cdn') {
+      ports.push(val('wspt') || (k === 'mihomo' ? '24444' : ''));
+      if (k === 'xray') ports.push(val('xwpt'), val('gwpt'));
+    }
+    if (k === 'singbox' && val('socks5-mode') === 'on') ports.push(val('socks5pt'));
+    if (val('mtp-mode') === 'on') ports.push(val('mtpt'));
+    return ports.map(canonicalPort).filter(Boolean);
+  }
+  function resolveProtoPorts(k) {
+    var state = protoState[k];
+    var defs = protoDefs(k).filter(function (d) { return state[d.id]; });
+    var used = new Set(reservedPorts(k));
+    var explicit = new Set();
+    var ports = {};
+    var cache = randPortSeen[k];
+    defs.forEach(function (d) {
+      var value = state[d.id].port.trim();
+      if (!value) return;
+      var port = canonicalPort(value);
+      if (!port) throw new Error(d.label + ' 的端口必须是 1–65535 的整数，或留空随机分配。');
+      if (explicit.has(port)) throw new Error('多个已选协议使用了端口 ' + port + '，请修改端口。');
+      explicit.add(port);
+      used.add(port);
+      ports[d.id] = port;
+    });
+    // 优先保留已经显示过且仍无冲突的随机端口，再分配新端口。
+    defs.forEach(function (d) {
+      var port = cache[d.id];
+      if (!ports[d.id] && port && !used.has(port)) {
+        ports[d.id] = port;
+        used.add(port);
+      }
+    });
+    defs.forEach(function (d) {
+      if (ports[d.id]) return;
+      var port = pickRandomPort(used);
+      cache[d.id] = ports[d.id] = port;
+      used.add(port);
+    });
+    return ports;
+  }
+  function refreshProtoPortHints(k) {
+    protoDefs(k).forEach(function (d) {
+      var input = $id('proto-port-' + d.id);
+      var port = randPortSeen[k][d.id];
+      if (input && !input.value) input.placeholder = port ? '随机 ' + port : '留空随机';
+    });
+  }
+  function enableProto(k, d) {
+    var entry = protoDrafts[k][d.id] || { port: '', ver: d.ver ? d.ver[d.ver.length - 1] : '' };
+    protoState[k][d.id] = protoDrafts[k][d.id] = entry;
+  }
+  function renderProtoList() {
+    var box = $id('proto-list');
+    if (!box) return;
+    var k = currentKernel();
+    var st = protoState[k];
+    var list = protoDefs(k);
+    box.innerHTML = '';
+    list.forEach(function (d) {
+      var row = document.createElement('label');
+      row.className = 'multi-item' + (st[d.id] ? ' on' : '');
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!st[d.id];
+      cb.setAttribute('data-proto', d.id);
+      var name = document.createElement('span');
+      name.className = 'mi-name';
+      name.textContent = d.label;
+      var note = document.createElement('span');
+      note.className = 'mi-note';
+      note.textContent = d.note;
+      row.appendChild(cb);
+      row.appendChild(name);
+      row.appendChild(note);
+      box.appendChild(row);
+    });
+    var n = list.filter(function (d) { return st[d.id]; }).length;
+    $id('proto-summary').textContent = n ? ('已启用 ' + n + ' 个协议') : '未启用任何协议';
+    $id('proto-kernel-tag').textContent = k;
+    $id('proto-hint').textContent = k === 'mihomo' ? 'mihomo 内核协议' : (k === 'xray' ? 'Xray 内核协议' : 'sing-box 内核协议');
+  }
+
+  // 三个内核共用同一行组件；协议 ID 相同也只读写当前内核的草稿。
+  function makeProtoRow(k, d, st) {
+    var row = document.createElement('div');
+    row.className = 'prow';
+    var item = document.createElement('div');
+    item.className = 'pitem';
+    var label = document.createElement('label');
+    label.textContent = d.label;
+    label.title = d.label;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'port-input';
+    input.inputMode = 'numeric';
+    input.id = 'proto-port-' + d.id;
+    input.value = st.port;
+    input.placeholder = '留空随机';
+    label.htmlFor = input.id;
+    input.addEventListener('input', function () { st.port = input.value; });
+    var ctl = document.createElement('div');
+    ctl.className = 'ctl';
+    ctl.appendChild(input);
+    var dice = document.createElement('button');
+    dice.type = 'button';
+    dice.className = 'mini';
+    dice.textContent = '🎲';
+    dice.title = '填入不同的随机端口（10000–65535）';
+    dice.addEventListener('click', function () {
+      var used = new Set(reservedPorts(k));
+      Object.keys(protoState[k]).forEach(function (id) {
+        used.add(canonicalPort(protoState[k][id].port.trim()));
+        used.add(randPortSeen[k][id]);
+      });
+      st.port = input.value = pickRandomPort(used);
+      regen();
+    });
+    ctl.appendChild(dice);
+    item.appendChild(label);
+    item.appendChild(ctl);
+    row.appendChild(item);
+    if (d.ver) {
+      var sel = document.createElement('select');
+      sel.className = 'mini ver';
+      sel.setAttribute('aria-label', 'Snell 版本');
+      d.ver.forEach(function (v) {
+        var o = document.createElement('option');
+        o.value = v;
+        o.textContent = 'v' + v;
+        o.selected = (st.ver || '6') === v;
+        sel.appendChild(o);
+      });
+      sel.addEventListener('change', function () { st.ver = sel.value; regen(); });
+      row.appendChild(sel);
+    } else {
+      var note = document.createElement('span');
+      note.className = 'prow-note';
+      note.textContent = d.note;
+      row.appendChild(note);
+    }
+    var del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'mini';
+    del.textContent = '✕';
+    del.title = '取消勾选 ' + d.label;
+    del.addEventListener('click', function () { setProto(d.id, false); });
+    row.appendChild(del);
+    return row;
+  }
+
+  function renderProtoAll() {
+    renderProtoList();
+    var box = $id('proto-ports');
+    box.innerHTML = '';
+    var k = currentKernel();
+    var st = protoState[k];
+    protoDefs(k).forEach(function (d) {
+      if (st[d.id]) box.appendChild(makeProtoRow(k, d, st[d.id]));
+    });
+    $id('proto-ports-wrap').style.display = Object.keys(st).length ? '' : 'none';
+  }
+
+  function setProto(id, on) {
+    var k = currentKernel();
+    var d = protoDefs(k).find(function (def) { return def.id === id; });
+    if (!d) return;
+    if (on && !protoState[k][id]) enableProto(k, d);
+    if (!on && protoState[k][id]) {
+      protoDrafts[k][id] = protoState[k][id];
+      delete protoState[k][id];
+    }
+    renderProtoAll();
+    syncReality();
+    regen();
+  }
+
+  function bindProtoPicker() {
+    var multi = $id('proto-multi');
+    var toggle = $id('proto-toggle');
+    var panel = $id('proto-panel');
+    function setOpen(open) {
+      panel.style.display = open ? '' : 'none';
+      multi.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+    }
+    toggle.addEventListener('click', function () { setOpen(panel.style.display === 'none'); });
+    document.addEventListener('click', function (ev) { if (!multi.contains(ev.target)) setOpen(false); });
+    $id('proto-list').addEventListener('change', function (ev) {
+      var id = ev.target.getAttribute('data-proto');
+      if (id) setProto(id, ev.target.checked);
+    });
+    $id('proto-all').addEventListener('click', function () {
+      var k = currentKernel();
+      protoDefs(k).forEach(function (d) { if (!protoState[k][d.id]) enableProto(k, d); });
+      renderProtoAll();
+      syncReality();
+      regen();
+    });
+    $id('proto-clear').addEventListener('click', function () {
+      var k = currentKernel();
+      Object.assign(protoDrafts[k], protoState[k]);
+      protoState[k] = {};
+      renderProtoAll();
+      syncReality();
+      regen();
+    });
+  }
+
+  var MMB_CMDS = [
+    ['mmb', '打开交互式主菜单'],
+    ['mmb help', '查看命令用法'],
+    ['mmb list', '查看节点'],
+    ['mmb link', '查看分享链接'],
+    ['mmb status', '查看服务与端口状态'],
+    ['mmb logs', '查看运行日志（最近100行）'],
+    ['mmb apply', '重新渲染配置并重启'],
+    ['mmb sub --push', '推送节点到 Sub-Store'],
+    ['mmb argo status', '查看 Argo 隧道状态'],
+    ['systemctl status mihomo-manager', '查看服务状态（systemd）'],
+    ['cat /usr/local/etc/mihomo-manager/config.yaml', '查看生成的 mihomo 配置']
+  ];
+
+  /* ---------------- 命令生成 ---------------- */
+  function buildXray() {
+    var tail = val('sbm-tail') || 'rep';
+    var envs = [];
+    envs.push(['KERNEL', qv('xray')]);
+    if (val('mtp-mode') === 'on') numEnv('mtpt', 'mtpt', envs);
+    var ports = resolveProtoPorts('xray');
+    protoDefs('xray').forEach(function (d) { if (ports[d.id]) envs.push([d.id, ports[d.id]]); });
+    // Xray 每种回源协议均使用独立端口。
+    var cdTs = [];
+    document.querySelectorAll('input[name=cd_transport_cb]:checked').forEach(function (cb) { cdTs.push(cb.value); });
+    if (!cdTs.length) cdTs = ['ws'];
+    if (cdTs.indexOf('ws') >= 0) numEnv('wspt', 'wspt', envs);
+    if (cdTs.indexOf('xhttp') >= 0) numEnv('xwpt', 'xwpt', envs);
+    if (cdTs.indexOf('grpc') >= 0) numEnv('gwpt', 'gwpt', envs);
+    if (val('argo') === 'vlpt') {
+      numEnv('argo_pt', 'argo_pt', envs);
+      envs.push(['argo', "'vlpt'"]);
+      var ats = [];
+      document.querySelectorAll('input[name=argo_transport_cb]:checked').forEach(function (cb) { ats.push(cb.value); });
+      if (ats.length > 1 && (val('agn') || val('agk'))) {
+        throw new Error('Xray 固定 Token 隧道一次只能选择一个传输。多传输请分别配置独立 Token、域名和回源端口；或清空固定隧道域名和 Token，使用独立临时隧道。');
+      }
+      envs.push(['argo_transport', qv(ats.length ? ats.join(',') : 'xhttp')]);
+      strEnv('argo_cdn_host', 'argo_cdn_host', envs);
+      strEnv('argo_cdn_port', 'argo_cdn_port', envs);
+    }
+    strEnv('uuid', 'uuid', envs);
+    strEnv('name', 'name', envs);
+    strEnv('passwd', 'passwd', envs);
+    if (val('advanced-net') === 'on') {
+      if (val('net_tune') === '0') envs.push(['net_tune', "'0'"]);
+      strEnv('dns_servers', 'dns_servers', envs);
+      strEnv('server_ip', 'server_ip', envs);
+      strEnv('direct_host', 'direct_host', envs);
+      if (val('debug_flag') === '1') envs.push(['debug_flag', "'1'"]);
+    }
+    var realitySni = val('vl_sni');
+    if (realitySni) ['vl_sni', 'xr_sni', 'gr_sni'].forEach(function (k) { envs.push([k, qv(realitySni)]); });
+    if ((ports.vlrt || ports.xrpt || ports.grpt) && val('reality-key-mode') === 'on') {
+      strEnv('reality_private', 'reality-private', envs);
+      strEnv('reality_public', 'reality-public', envs);
+    }
+    if (val('wspt') || val('xwpt') || val('gwpt')) {
+      envs.push(['ws_mode', "'cdn'"]);
+      strEnv('cdn_host', 'cdn_host', envs);
+      strEnv('cdn_port', 'cdn_port', envs);
+      var cdnSni = val('ws_cdn_sni');
+      if (cdnSni) ['ws_sni', 'xw_sni', 'gw_sni'].forEach(function (k) { envs.push([k, qv(cdnSni)]); });
+      var certMode = val('ws_cert_mode') || 'self';
+      envs.push(['cert', qv(certMode)]);
+      if (certMode === 'custom') {
+        var certPem = val('ws_cert_content') || '';
+        var keyPem = val('ws_key_content') || '';
+        if (certPem && keyPem) {
+          envs.push(['cert_b64', qv(b64(certPem))]);
+          envs.push(['key_b64', qv(b64(keyPem))]);
+        }
+      }
+    }
+    strEnv('hy_sni', 'hy_sni', envs);
+    var agn = val('agn');
+    var agk = val('agk');
+    if (agn) { envs.push(['endpoint_domain', qv(agn)]); envs.push(['argo_mode', "'token'"]); }
+    if (agk) { envs.push(['argo_token', qv(agk)]); envs.push(['argo_mode', "'token'"]); }
+    var subDomain = val('sub-domain');
+    var subToken = val('sub-token');
+    if (val('sub-mode') === 'on' && subDomain && subToken) {
+      envs.push(['sub', "'1'"]);
+      envs.push(['sub_mode', "'worker'"]);
+      envs.push(['sub_domain', qv(subDomain)]);
+      envs.push(['sub_token', qv(subToken)]);
+    }
+    // Sub-Store 直报：域名必填；共享时名称必填（与 sing-box 分支一致）
+    if (val('sub-mode') === 'substore' && val('ss-domain')) {
+      envs.push(['sub', "'1'"]);
+      envs.push(['sub_mode', "'substore'"]);
+      envs.push(['sub_domain', qv(val('ss-domain'))]);
+      strEnv('sub_token', 'ss-token', envs);
+      if (val('ss-shared') === '1') {
+        envs.push(['sub_shared', "'1'"]);
+        if (val('ss-name')) envs.push(['sub_shared_name', qv(val('ss-name'))]);
+      } else {
+        strEnv('sub_machine', 'ss-name', envs);
+        strEnv('sub_collection', 'ss-collection', envs);
+      }
+      strEnv('sub_target', 'ss-target', envs);
+    }
+    return wrapCmd(envs, tail);
+  }
+
+  function buildMihomo() {
+    var state = protoState.mihomo;
+    var ids = protoDefs('mihomo').map(function (d) { return d.id; }).filter(function (id) { return state[id]; });
+    var assigned = resolveProtoPorts('mihomo');
+    var ports = ids.map(function (id) { return id + '=' + assigned[id]; });
+    var installed = val('cmd-form') === 'sbm';
+    var argoOn = val('argo') === 'vlpt';
+    var cdnOn = val('ws-mode') === 'cdn';
+    var envs = [['KERNEL', qv('mihomo')]];
+    var args = ['mmb add'];
+    function add(key, flag, value) {
+      if (!value) return;
+      envs.push(['MMB_' + key, qv(value)]);
+      args.push('--' + flag + ' ' + qv(value));
+    }
+    // “none” 不创建直连节点，但仍需执行 Argo/CDN。不能省略 --protocols，mmb 会默认 all。
+    if (ids.length || argoOn || cdnOn || installed) add('PROTOCOLS', 'protocols', ids.join(',') || 'none');
+    if (state.snell) add('SNELL_VER', 'snell-ver', state.snell.ver || '6');
+    add('NAME', 'name', val('name'));
+    add('UUID', 'uuid', val('uuid'));
+    add('PASSWD', 'passwd', val('passwd'));
+    if (val('advanced-net') === 'on') {
+      add('NET_TUNE', 'net-tune', val('net_tune'));
+      add('DNS_SERVERS', 'dns-servers', val('dns_servers'));
+      add('SERVER_IP', 'server-ip', val('server_ip'));
+      add('DIRECT_HOST', 'direct-host', val('direct_host'));
+      add('DEBUG_FLAG', 'debug', val('debug_flag'));
+    }
+    var localPorts = new Set(Object.values(assigned));
+    function addOriginPort(value, label) {
+      var port = canonicalPort(value);
+      if (!port) throw new Error(label + '必须是 1–65535 的整数。');
+      if (localPorts.has(port)) throw new Error(label + ' ' + port + ' 与另一个入站重复，请改用不同端口。');
+      localPorts.add(port);
+      return port;
+    }
+    if (argoOn) {
+      var domain = val('agn'), token = val('agk');
+      if (!!domain !== !!token) throw new Error('固定 Argo 隧道需要同时填写域名和 Token；都留空则使用临时隧道。');
+      ports.push('vless-argo=' + addOriginPort(val('argo_pt') || '8001', 'Argo 本地端口'));
+      add('ARGO_MODE', 'argo-mode', token ? 'token' : 'quick');
+      add('ARGO_DOMAIN', 'argo-domain', domain);
+      add('ARGO_TOKEN', 'argo-token', token);
+      add('ARGO_TRANSPORT', 'argo-transport', val('mh-argo-transport') || 'xhttp');
+      add('ARGO_CDN_HOST', 'argo-cdn-host', val('argo_cdn_host'));
+    }
+    if (cdnOn) {
+      var origin = val('ws_cdn_sni');
+      if (!origin) throw new Error('启用回源 CDN 时必须填 CDN 回源域名（证书与 SNI 都按它生成）。');
+      add('CDN_HOST', 'cdn-host', val('cdn_host'));
+      add('CDN_PORT', 'cdn-port', val('cdn_port'));
+      add('CDN_ORIGIN_HOST', 'cdn-origin-host', origin);
+      add('CDN_ORIGIN_PORT', 'cdn-origin-port', addOriginPort(val('wspt') || '24444', 'CDN 回源端口'));
+      add('CDN_TRANSPORT', 'cdn-transport', val('mh-cd-transport') || 'xhttp');
+      if (val('ws_cert_mode') === 'custom') {
+        var cert = val('mh-cdn-cert'), key = val('mh-cdn-key');
+        if (!cert || !key) throw new Error('自定义源站证书需要填写 mihomo 服务器上的 PEM 证书和私钥路径。');
+        add('CDN_CERT', 'cdn-cert', cert);
+        add('CDN_KEY', 'cdn-key', key);
+      }
+    }
+    add('PORTS', 'ports', ports.join(','));
+    if (val('sub-mode') === 'substore') {
+      var backend = val('ss-domain');
+      if (!backend) throw new Error('启用 Sub-Store 直报时请填写后端地址。');
+      if (val('ss-shared') === '1') throw new Error('mihomo 仅支持独立 Sub-Store 订阅，请关闭共享订阅。');
+      add('SUB_BACKEND', 'sub-backend', backend);
+      add('SUB_TOKEN', 'sub-token', val('ss-token'));
+      add('SUB_NAME', 'sub-name', val('ss-name'));
+      add('SUB_COLLECTION', 'sub-collection', val('ss-collection'));
+      add('SUB_TARGET', 'sub-target', val('ss-target'));
+    } else if (val('sub-mode') === 'on') {
+      throw new Error('mihomo 请使用 Sub-Store 直报或关闭订阅；不支持 Worker 固定订阅。');
+    }
+    return installed ? args.join(' ') : wrapCmd(envs, '');
+  }
+
+  function buildSbm() {
+    if (val('kernel') === 'xray') return buildXray();
+    if (val('kernel') === 'mihomo') return buildMihomo();
+    var tail = val('sbm-tail') || 'rep';
+    var envs = [];
+    // MTProxy：独立 Go 版，端口变量 mtpt；与下方 sing-box 协议无关
+    if (val('mtp-mode') === 'on') {
+      numEnv('mtpt', 'mtpt', envs);
+    }
+    // 直连协议端口
+    var ports = resolveProtoPorts('singbox');
+    protoDefs('singbox').forEach(function (d) { if (ports[d.id]) envs.push([d.id, ports[d.id]]); });
+    numEnv('wspt', 'wspt', envs); // 不改变回源卡片的端口语义。
+    if (ports.snpt) envs.push(['sn_version', protoState.singbox.snpt.ver || '6']);
+    if (val('socks5-mode') === 'on') {
+      numEnv('socks5pt', 'socks5pt', envs);
+    }
+    // Argo（④ 启用开关=vlpt 时才带上；argo_cdn_host/argo_cdn_port 独立于 WS-CDN）
+    if (val('argo') === 'vlpt') {
+      numEnv('argo_pt', 'argo_pt', envs);
+      envs.push(['argo', "'vlpt'"]);
+      strEnv('argo_cdn_host', 'argo_cdn_host', envs);
+      strEnv('argo_cdn_port', 'argo_cdn_port', envs);
+    }
+    // 全局
+    strEnv('uuid', 'uuid', envs);
+    strEnv('name', 'name', envs);
+    strEnv('passwd', 'passwd', envs);
+    // 高级网络设置：只有展开时才下发；默认保持 net_tune=1、0-RTT=1、DNS 关闭
+    if (val('advanced-net') === 'on') {
+      if (val('net_tune') === '0') envs.push(['net_tune', "'0'"]);
+      if (val('tuic_zero_rtt') === '0') envs.push(['tuic_zero_rtt', "'0'"]);
+      strEnv('dns_servers', 'dns_servers', envs);
+      strEnv('server_ip', 'server_ip', envs);
+      strEnv('direct_host', 'direct_host', envs);
+      if (val('debug_flag') === '1') envs.push(['debug_flag', "'1'"]);
+    }
+    // SNI 与 WS
+    strEnv('vl_sni', 'vl_sni', envs);
+    if (ports.vlrt && val('reality-key-mode') === 'on') {
+      strEnv('reality_private', 'reality-private', envs);
+      strEnv('reality_public', 'reality-public', envs);
+    }
+    // WS-TLS：wspt 启用；ws-mode 控制 CDN 中转或直连
+    if (val('wspt') && val('ws-mode') === 'cdn') {
+      var wsMode = val('ws-mode') || 'cdn';
+      envs.push(['ws_mode', qv(wsMode)]);
+      if (wsMode === 'cdn') {
+        strEnv('cdn_host', 'cdn_host', envs);
+        strEnv('cdn_port', 'cdn_port', envs);
+        strEnv('ws_cdn_sni', 'ws_cdn_sni', envs);
+        // 源站证书：默认自签（Cloudflare Full）；仅选择粘贴证书时才下发 custom
+        var certMode = val('ws_cert_mode') || 'self';
+        envs.push(['cert', qv(certMode)]);
+        if (certMode === 'custom') {
+          var certPem = val('ws_cert_content') || '';
+          var keyPem = val('ws_key_content') || '';
+          if (certPem && keyPem) {
+            envs.push(['cert_b64', qv(b64(certPem))]);
+            envs.push(['key_b64', qv(b64(keyPem))]);
+          }
+        }
+      }
+    }
+    strEnv('vx_sni', 'vx_sni', envs);
+    strEnv('tu_sni', 'tu_sni', envs);
+    strEnv('any_sni', 'any_sni', envs);
+    strEnv('hy_sni', 'hy_sni', envs);
+    // Argo 固定隧道
+    strEnv('agn', 'agn', envs);
+    strEnv('agk', 'agk', envs);
+    // SOCKS5
+    if (val('socks5-mode') === 'on') {
+      strEnv('socks5_username', 'socks5-username', envs);
+      strEnv('socks5_password', 'socks5-password', envs);
+      if (val('socks5-wl-mode') === 'on') {
+        envs.push(['socks5_wl_flag', "'1'"]);
+        strEnv('socks5_ips', 'socks5-ips', envs);
+      }
+    }
+    // Worker 固定订阅：启用且域名和密钥都填写才下发
+    var subDomain = val('sub-domain');
+    var subToken = val('sub-token');
+    if (val('sub-mode') === 'on' && subDomain && subToken) {
+      envs.push(['sub', "'1'"]);
+      envs.push(['sub_mode', "'worker'"]);
+      envs.push(['sub_domain', qv(subDomain)]);
+      envs.push(['sub_token', qv(subToken)]);
+    }
+    // Sub-Store 直报：域名必填；共享时名称必填
+    if (val('sub-mode') === 'substore' && val('ss-domain')) {
+      envs.push(['sub', "'1'"]);
+      envs.push(['sub_mode', "'substore'"]);
+      envs.push(['sub_domain', qv(val('ss-domain'))]);
+      strEnv('sub_token', 'ss-token', envs);
+      if (val('ss-shared') === '1') {
+        envs.push(['sub_shared', "'1'"]);
+        if (val('ss-name')) envs.push(['sub_shared_name', qv(val('ss-name'))]);
+      } else {
+        strEnv('sub_machine', 'ss-name', envs);
+        strEnv('sub_collection', 'ss-collection', envs);
+      }
+      strEnv('sub_target', 'ss-target', envs);
+    }
+    return wrapCmd(envs, tail);
+  }
+
+  function regen() {
+    var error = $id('cmd-error');
+    try {
+      $id('cmd').value = buildSbm();
+      refreshProtoPortHints(currentKernel());
+      error.textContent = '';
+      error.style.display = 'none';
+      $id('copy').disabled = false;
+    } catch (e) {
+      $id('cmd').value = '';
+      error.textContent = e.message;
+      error.style.display = '';
+      $id('copy').disabled = true;
+    }
+  }
+
+  /* ---------------- 状态联动 ---------------- */
+  function syncKernel() {
+    var k = currentKernel();
+    document.querySelectorAll('[data-kernel]').forEach(function (el) {
+      el.style.display = (el.getAttribute('data-kernel') === k) ? '' : 'none';
+    });
+    var lblTu = $id('lbl-tu-sni');
+    if (lblTu) lblTu.innerHTML = k === 'xray'
+      ? 'TUIC v5 SNI <span class="pill">tu_sni</span>'
+      : 'TUIC SNI <span class="pill">tu_sni</span>';
+    var lblWs = $id('lbl-wspt');
+    if (lblWs) lblWs.textContent = k === 'xray' ? 'WS 回源端口' : '源站回源端口（TLS）';
+    if (protoKernelCache !== k) {
+      protoKernelCache = k;
+      renderProtoAll();
+    }
+  }
+  function syncArgo() {
+    var on = val('argo') === 'vlpt';
+    var port = $id('argo_pt');
+    port.disabled = !on;
+    var k = currentKernel();
+    port.placeholder = k === 'xray' ? '默认 8001（多传输时后续传输递增）' : '默认 8001';
+    $id('argo-edge-port-row').style.display = k === 'mihomo' ? 'none' : '';
+    var box = $id('argo-extra');
+    if (box) box.style.display = on ? '' : 'none';
+  }
+  function syncCert() { /* 证书/私钥行始终可编辑，不做锁定 */ }
+  function syncWs() {
+    var on = val('ws-mode') === 'cdn';
+    var k = currentKernel();
+    ['cdn_host', 'cdn_port', 'ws_cdn_sni', 'ws_cert_mode', 'wspt', 'mh-cd-transport'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !on;
+    });
+    var certMode = val('ws_cert_mode') || 'self';
+    var custom = on && certMode === 'custom';
+    var mhCustom = custom && k === 'mihomo';
+    var pasteCustom = custom && k !== 'mihomo';
+    $id('ws-cert-custom-option').textContent = k === 'mihomo' ? '服务器上的 PEM 文件（Full Strict / Origin CA）' : '粘贴证书（Full Strict / Origin CA）';
+    $id('ws-custom-cert').style.display = pasteCustom ? '' : 'none';
+    $id('mh-custom-cert').style.display = mhCustom ? '' : 'none';
+    ['ws_cert_content', 'ws_key_content'].forEach(function (id) { $id(id).disabled = !pasteCustom; });
+    ['mh-cdn-cert', 'mh-cdn-key'].forEach(function (id) { $id(id).disabled = !mhCustom; });
+    var box = $id('ws-extra');
+    if (box) box.style.display = on ? '' : 'none';
+    // 回源协议勾选联动：显示各协议独立端口行。
+    var xhCb = document.querySelector('input[name=cd_transport_cb][value=xhttp]');
+    var grCb = document.querySelector('input[name=cd_transport_cb][value=grpc]');
+    var xhOn = on && k === 'xray' && xhCb && xhCb.checked;
+    var grOn = on && k === 'xray' && grCb && grCb.checked;
+    var xhRow = $id('cd-xh-row'), grRow = $id('cd-gr-row');
+    if (xhRow) xhRow.style.display = xhOn ? '' : 'none';
+    if (grRow) grRow.style.display = grOn ? '' : 'none';
+    var xw = $id('xwpt'), gw = $id('gwpt');
+    if (xw) xw.disabled = !xhOn;
+    if (gw) gw.disabled = !grOn;
+  }
+  function syncMtp() {
+    var on = val('mtp-mode') === 'on';
+    var port = $id('mtpt'); if (port) port.disabled = !on;
+    var box = $id('mtp-extra'); if (box) box.style.display = on ? '' : 'none';
+  }
+  function syncSocks() {
+    var on = val('socks5-mode') === 'on';
+    ['socks5pt', 'socks5-username', 'socks5-password', 'socks5-wl-mode'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !on;
+    });
+    var box = $id('socks5-extra'); if (box) box.style.display = on ? '' : 'none';
+  }
+  function syncSocksWl() {
+    var on = val('socks5-mode') === 'on' && val('socks5-wl-mode') === 'on';
+    var box = $id('socks5-wl-extra'); if (box) box.style.display = on ? '' : 'none';
+    var input = $id('socks5-ips'); if (input) input.disabled = !on;
+  }
+  function syncReality() {
+    var k = currentKernel();
+    var enabled = k === 'singbox' ? !!protoState.singbox.vlrt : k === 'xray' && !!(protoState.xray.vlrt || protoState.xray.xrpt || protoState.xray.grpt);
+    var on = enabled && val('reality-key-mode') === 'on';
+    var wrap = $id('reality-key-wrap'); if (wrap) wrap.style.display = enabled ? '' : 'none';
+    var box = $id('reality-key-extra'); if (box) box.style.display = on ? '' : 'none';
+    ['reality-private', 'reality-public'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !on;
+    });
+  }
+  function syncAdvanced() {
+    var on = val('advanced-net') === 'on';
+    ['net_tune', 'tuic_zero_rtt', 'dns_servers', 'server_ip', 'direct_host', 'debug_flag'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !on;
+    });
+    var box = $id('advanced-net-extra'); if (box) box.style.display = on ? '' : 'none';
+  }
+  function syncSub() {
+    var mode = val('sub-mode');
+    var on = mode === 'on';
+    ['sub-domain', 'sub-token'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !on;
+    });
+    var box = $id('sub-extra'); if (box) box.style.display = on ? '' : 'none';
+    var ss = mode === 'substore';
+    ['ss-domain', 'ss-token', 'ss-shared', 'ss-name', 'ss-collection', 'ss-target'].forEach(function (id) {
+      var el = $id(id); if (el) el.disabled = !ss;
+    });
+    var ssBox = $id('substore-extra'); if (ssBox) ssBox.style.display = ss ? '' : 'none';
+  }
+  function syncAction() {
+    var install = val('cmd-form') === 'install';
+    var row = $id('row-install-src'); if (row) row.style.display = install ? '' : 'none';
+    var src = $id('install-src'); if (src) src.disabled = !install;
+    var crow = $id('row-custom-domain');
+    if (crow) crow.style.display = (install && val('install-src') === 'custom') ? '' : 'none';
+  }
+  function syncForm() {
+    var form = val('cmd-form') || 'install';
+    $id('dl').disabled = form === 'sbm';
+    $id('install-src').disabled = form === 'sbm';
+  }
+
+  /* ---------------- 事件绑定 ---------------- */
+  document.addEventListener('input', function () { syncReality(); syncKernel(); updateCmdList();
+  regen(); });
+  document.addEventListener('change', function () { updateCmdList(); syncKernel(); syncArgo(); syncCert(); syncWs(); syncMtp(); syncSocks(); syncSocksWl(); syncReality(); syncAdvanced(); syncSub(); syncAction(); syncForm(); regen(); });
+
+  $id('gen-uuid').addEventListener('click', function () { $id('uuid').value = genUuid(); regen(); });
+  $id('gen-passwd').addEventListener('click', function () { $id('passwd').value = genPassword(); regen(); });
+  $id('gen-s5user').addEventListener('click', function () { $id('socks5-username').value = genPassword(); regen(); });
+  $id('gen-s5pass').addEventListener('click', function () { $id('socks5-password').value = genPassword(); regen(); });
+
+  $id('copy').addEventListener('click', async function () {
+    flashBtn($id('copy'), await copyText($id('cmd').value));
+  });
+  $id('reset').addEventListener('click', function () { location.reload(); });
+  var mobileCopy = $id('mobile-copy');
+  if (mobileCopy) mobileCopy.addEventListener('click', async function () { flashBtn(mobileCopy, await copyText($id('cmd').value)); });
+  var mobileTop = $id('mobile-top');
+  if (mobileTop) mobileTop.addEventListener('click', function () { window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+  /* ---------------- 主题 ---------------- */
+  var themeBtn = $id('theme-btn');
+  function applyTheme(t) {
+    document.body.classList.toggle('light-mode', t === 'light');
+    themeBtn.textContent = t === 'light' ? '🌙' : '☀️';
+    var themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.content = t === 'light' ? '#f4f7fc' : '#0b1020';
+    try { localStorage.setItem('sbm-theme', t); } catch (e) {}
+  }
+  themeBtn.addEventListener('click', function () {
+    applyTheme(document.body.classList.contains('light-mode') ? 'dark' : 'light');
+  });
+  var savedTheme = 'dark';
+  try { savedTheme = localStorage.getItem('sbm-theme') || 'dark'; } catch (e) {}
+  applyTheme(savedTheme);
+
+  /* ---------------- 初始化 ---------------- */
+  // 给其它卡片的端口输入框追加 🎲；① 的控件由 makeProtoRow 创建。
+  document.querySelectorAll('input.port-input').forEach(function (inp) {
+    if (inp.closest('.ctl')) return; /* already wrapped (e.g. wspt with hint-inline) */
+    var wrap = document.createElement('div');
+    wrap.className = 'ctl';
+    inp.parentNode.insertBefore(wrap, inp);
+    wrap.appendChild(inp);
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mini';
+    btn.textContent = '🎲';
+    btn.title = '填入随机端口（10000-65535）';
+    btn.addEventListener('click', function () {
+      if (inp.disabled) inp.disabled = false;
+      inp.value = randPort();
+      regen();
+    });
+    wrap.appendChild(btn);
+  });
+
+  // wspt 因带 hint-inline 已手动包裹 .ctl，单独绑定 🎲
+  [['rand-xwpt', 'xwpt'], ['rand-gwpt', 'gwpt']].forEach(function (pair) {
+    var btn = $id(pair[0]);
+    if (btn) {
+      btn.addEventListener('click', function () {
+        $id(pair[1]).value = randPort();
+        regen();
+      });
+    }
+  });
+  var wspBtn = $id('rand-wspt');
+  if (wspBtn) {
+    wspBtn.addEventListener('click', function () {
+      $id('wspt').value = randPort();
+      regen();
+    });
+  }
+
+  function updateCmdList() {
+    var k = currentKernel();
+    var isXray = k === 'xray';
+    var handle = k === 'xray' ? 'xm' : (k === 'mihomo' ? 'mmb' : 'sbm');
+    renderCmdList('sbm-cmds', isXray ? XM_CMDS : (k === 'mihomo' ? MMB_CMDS : SBM_CMDS));
+    var h2 = document.querySelector('#tab-sbm h2');
+    if (h2 && h2.childNodes[0]) {
+      h2.childNodes[0].textContent = handle + ' 快捷指令速查 ';
+    }
+    var formOpt = document.querySelector('#cmd-form option[value=sbm]');
+    if (formOpt) formOpt.textContent = '已安装 · 直接调用 ' + handle + ' 命令';
+  }
+  updateCmdList();
+  renderCmdList('mtp-cmds', MTP_CMDS);
+
+  // SNI 伪装域名候选（下拉选择填入输入框，输入框仍可手输，留空用内置默认值）
+  var SNI_LIST = ['www.bing.com', 'www.microsoft.com', 'www.adobe.com', 'deb.debian.org', 'pypi.org', 'dl-cdn.alpinelinux.org', 'static.rust-lang.org', 'rubygems.org', 'addons.mozilla.org', 'www.python.org', 'www.fastly.com', 'gateway.icloud.com', 'www.utoronto.ca', 'www.cam.ac.uk', 'www.kyoto-u.ac.jp', 'www.nus.edu.sg', 'www.hku.hk', 'www.cathaypacific.com', 'www.lg.com', 'www.apple.com'];
+  document.querySelectorAll('select.sni-pick').forEach(function (sel) {
+    SNI_LIST.forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d;
+      o.textContent = d;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () {
+      if (!sel.value) return;
+      var target = $id(sel.getAttribute('data-target'));
+      target.value = sel.value;
+      sel.selectedIndex = 0;
+      regen();
+    });
+  });
+
+  // CF 优选域名候选（留空默认 saas.sin.fan）
+  var CDN_LIST = ['saas.sin.fan', 'cf.090227.xyz', 'store.ubi.com', 'mfa.gov.ua', 'cucc.cloudflare.seeck.cn', 'cdns.doon.eu.org', 'ip.cfcdn.ccwu.cc', 'cf.vvi.netlib.re', 'cf.cnno.de', 'cdn.cnno.de', 'cdn.ddeed.de', 'www.visa.com.sg'];
+  document.querySelectorAll('select.cdn-pick').forEach(function (sel) {
+    CDN_LIST.forEach(function (d) {
+      var o = document.createElement('option');
+      o.value = d;
+      o.textContent = d;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', function () {
+      if (!sel.value) return;
+      var target = $id(sel.getAttribute('data-target'));
+      target.value = sel.value;
+      sel.selectedIndex = 0;
+      regen();
+    });
+  });
+
+syncArgo(); syncCert(); syncWs(); syncMtp(); syncSocks(); syncSocksWl(); syncReality(); syncAdvanced(); syncSub(); syncAction(); syncForm();
+  // 默认就启用两个协议（端口留空＝交给服务端默认端口）；切内核各自保留自己的选择
+  function seedDefaultProtocols() {
+    protoState.singbox = { vlrt: { port: '', ver: '' }, hypt: { port: '', ver: '' } };
+    protoState.xray = { vlrt: { port: '', ver: '' }, hypt: { port: '', ver: '' } };
+    protoState.mihomo = { 'vless-reality': { port: '', ver: '' }, hy2: { port: '', ver: '' } };
+  }
+  seedDefaultProtocols();
+  bindProtoPicker();
+  protoKernelCache = currentKernel();
+  renderProtoAll();
+  regen();
+})();
+</script>
+</body>
+</html>

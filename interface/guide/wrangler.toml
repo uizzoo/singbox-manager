@@ -1,0 +1,13 @@
+name = "guide"
+main = "worker.js"
+compatibility_date = "2024-09-23"
+
+# 自定义域名（部署前改成自己的域名并取消注释；教程对外地址为 sbm.hand.cc.cd/guide/ 时由主站路由）
+# routes = [
+#   { pattern = "guide.example.com", custom_domain = true }
+# ]
+
+# 静态教程站：本目录即站点根目录，index.html 落在 /
+# 部署：cd interface/guide && npx wrangler deploy
+[assets]
+directory = "."
