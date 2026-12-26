@@ -50,10 +50,10 @@ check_dl_default lib/install.sh
 check_dl_default lib-xray/install.sh
 check_dl_default lib-common/io.sh
 check_dl_default mtp.sh
-# 菜单里写死的安装命令域名同样对齐
+# 菜单里写死的安装命令走 GitHub 主源（CF 域名仅回退，不再作为菜单命令入口）
 for menu_file in lib/menu.sh lib-xray/menu.sh; do
-  grep -qF "https://${dl_default_install}/install.sh" "${menu_file}" ||
-    fail "${menu_file} 安装命令域名与 DL 默认域名(${dl_default_install}) 不一致"
+  grep -qF "https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh" "${menu_file}" ||
+    fail "${menu_file} 安装命令应指向 GitHub Release 主源"
 done
 
 # 两内核独立清单均须覆盖模块；lib-common 安装时平铺到各自库目录。
@@ -109,8 +109,10 @@ if grep -qE 'releases/download/v[0-9]+\.[0-9]+\.[0-9]+' README.md; then
   fail "README.md 出现钉死版本号的下载链接，请改用 releases/latest/download/"
 fi
 if [ -f interface/index.html ]; then
-  grep -q 'dl.hand.cc.cd' interface/index.html ||
-    fail "interface RELEASE_BASE 应指向 dl.hand.cc.cd/install.sh"
+  grep -qF "https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh" interface/index.html ||
+    fail "interface RELEASE_BASE 应指向 GitHub Release 主源"
+  grep -qF "https://dl.hand.cc.cd" interface/index.html ||
+    fail "interface 应保留 dl.hand.cc.cd 作为 CF 备用直链"
 fi
 
 # 只在隔离副本中构建，成功/失败均不改写或删除已有 dist。
