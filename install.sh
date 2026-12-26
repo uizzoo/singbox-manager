@@ -50,7 +50,7 @@ REPO_NAME="singbox-manager"
 PROJECT_VERSION="v1.13.12"
 PACKAGE_NAME="singbox-manager-${PROJECT_VERSION}.tar.gz"
 # 发布流程：scripts/build-release-bundle.sh 构建可复现 bundle，其 SHA256 与此处一致
-PACKAGE_SHA256="bb219d3bbc435a96b291898720bb73ecf3d184bf41fea77a31628c2595a5ee1c"
+PACKAGE_SHA256="0848f9bf1c86d8fbfe799df02ee5deda34591ffe3cc69530f653739102eb5e03"
 # CF 分发回退地址（自部署 Worker 域名，不带协议）：仅作 GitHub Release 下载失败时的回退。
 # 解析顺序与 lib/io.sh 的 sbm_dl_host() 一致：
 # SBM_DL_HOST / SBM_DL_BASE / DL_BASE → 默认域名；经自建 Worker 分发时，Worker 会把这里的默认值
@@ -158,7 +158,7 @@ verify_bundle() {
     echo "安装包校验失败。" >&2
     echo "预期值: $expected" >&2
     echo "实际值: $actual" >&2
-    exit 1
+    return 1
   fi
 }
 
@@ -377,16 +377,19 @@ main() {
   local bundle action mtp_install_done
   ensure_runtime_deps || exit 1
   bundle="$(mktemp)"
-  if ! download "${PACKAGE_URL_GITHUB}" "${bundle}"; then
-    echo "GitHub 官方源下载失败,尝试自建 CF 节点回退..." >&2
-    if ! download "${PACKAGE_URL}" "${bundle}" &&
-      ! download "https://${DL_BASE}/gh/${PACKAGE_URL_GITHUB#https://github.com/}" "${bundle}"; then
-      rm -f "${bundle}"
-      echo "下载发布包失败(已尝试 GitHub 与自建节点):${PACKAGE_URL_GITHUB}" >&2
-      exit 1
+  # 逐源下载并逐个校验：下载成功但哈希不符也要换下一个源，不能直接退出。
+  local fetched=0 src
+  for src in "${PACKAGE_URL_GITHUB}" "${PACKAGE_URL}" "https://${DL_BASE}/gh/${PACKAGE_URL_GITHUB#https://github.com/}"; do
+    if download "${src}" "${bundle}" && verify_bundle "${bundle}"; then
+      fetched=1; break
     fi
+    echo "来源不可用或校验失败，尝试下一个源：${src}" >&2
+  done
+  if [ "${fetched}" != 1 ]; then
+    rm -f "${bundle}"
+    echo "下载发布包失败(已尝试 GitHub 与自建节点):${PACKAGE_URL_GITHUB}" >&2
+    exit 1
   fi
-  verify_bundle "${bundle}"
   install_bundle "${bundle}"
   rm -f "${bundle}"
   echo "Singbox Manager ${PROJECT_VERSION} 安装完成：${INSTALL_BIN} / ${MTP_BIN} / xm（Xray 内核）/ mmb（mihomo 内核）"
