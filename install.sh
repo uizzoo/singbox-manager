@@ -50,7 +50,7 @@ REPO_NAME="singbox-manager"
 PROJECT_VERSION="v1.13.12"
 PACKAGE_NAME="singbox-manager-${PROJECT_VERSION}.tar.gz"
 # 发布流程：scripts/build-release-bundle.sh 构建可复现 bundle，其 SHA256 与此处一致
-PACKAGE_SHA256="8d95ec6421aed7d85a1ea773f3c03db69739c9979a6e73c38eafb538418649f5"
+PACKAGE_SHA256="278e499c7260b929b51133106326dd3d561e4155b8772dfbd33a12a8931c015c"
 # CF 分发回退地址（自部署 Worker 域名，不带协议）：仅作 GitHub Release 下载失败时的回退。
 # 解析顺序与 lib/io.sh 的 sbm_dl_host() 一致：
 # SBM_DL_HOST / SBM_DL_BASE / DL_BASE → 默认域名；经自建 Worker 分发时，Worker 会把这里的默认值
