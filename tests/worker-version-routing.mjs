@@ -7,7 +7,7 @@ const worker = (await import('data:text/javascript;base64,' + Buffer.from(source
 const pkg = source.match(/const PKG_NAME = "([^"]+)"/)[1];
 const get = p => worker.fetch(new Request('https://download.example.test/' + p));
 const script = await (await get('install.sh')).text();
-assert.ok(script.includes('DL_BASE="${DL_BASE:-download.example.test}"'));
+assert.ok(script.includes('DL_BASE="download.example.test"'));
 const digest = createHash('sha256').update(script).digest('hex');
 assert.equal((await (await get('install.sh.sha256')).text()).split(' ')[0], digest);
 const tar = Buffer.from(await (await get(pkg)).arrayBuffer());

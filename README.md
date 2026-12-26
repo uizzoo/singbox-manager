@@ -7,22 +7,22 @@
 ## 快速安装
 
 ```bash
-bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 sbm          # 打开交互菜单
 ```
 
 无 curl 的精简系统（如纯净 Alpine）可用 wget，或让命令自动回退：
 
 ```bash
-bash <(wget -qO- https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
-bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh 2>/dev/null || wget -qO- https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+bash <(wget -qO- https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
+bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh 2>/dev/null || wget -qO- https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 ```
 
 > 注意：Release 安装地址要求仓库先发布 Release 并附上 `install.sh`（+ `install.sh.sha256`）。
 > 若尚未发布 Release，可先用 raw 地址安装：
 >
 > ```bash
-> bash <(curl -fsSL https://raw.githubusercontent.com/yifyangvan/Singbox-Manager/main/install.sh)
+> bash <(curl -fsSL https://raw.githubusercontent.com/uizzoo/singbox-manager/main/install.sh)
 > ```
 
 ## 三内核（sing-box / Xray / mihomo）
@@ -39,14 +39,14 @@ bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/
 网页生成器顶部的「内核选择」切换后，命令自动变为 `KERNEL='xray' ...` 或 `KERNEL='mihomo' ...`，安装器按 KERNEL 决定把节点配置交给 xm / mmb 还是 sbm。三套内核都装，只是节点配置只交给选中的那套。命令行直接用 Xray 内核：
 
 ```bash
-KERNEL='xray' vlrt=2083 xrpt=8443 grpt=8444 hypt=11443 name='HK' bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh) rep
+KERNEL='xray' vlrt=2083 xrpt=8443 grpt=8444 hypt=11443 name='HK' bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh) rep
 ```
 
 mihomo 内核用 `MMB_*` 变量，名字与 `mmb add` 的参数一一对应（`MMB_PROTOCOLS`→`--protocols`、`MMB_PORTS`→`--ports`、`MMB_NAME`→`--name`、`MMB_SNELL_PSK`→`--snell-psk`…）：
 
 ```bash
 KERNEL='mihomo' MMB_PROTOCOLS='vless-reality,snell' MMB_PORTS='snell=24450' MMB_NAME='HK' \
-  bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh) rep
+  bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh) rep
 ```
 
 Xray 内核额外变量：xrpt（XHTTP+Reality）、grpt（gRPC+Reality）、wspt/xwpt/gwpt（CDN 回源 WS/XHTTP/gRPC 的独立 TLS 端口）、cd_transports（选择 CDN 协议，如 ws,grpc）、argo_transport（xhttp/ws/grpc，可逗号多值，每种 transport 独立节点与隧道）、endpoint_domain/argo_token（Argo 固定隧道，等价 sing-box 侧的 agn/agk）。
@@ -60,7 +60,7 @@ Xray 不再通过 nginx 复用 CDN 回源端口或 Argo 隧道：CDN 各协议�
 端口变量启用对应协议，其余可选；`rep` 清空重建（适合首次/重置），`ins` 保留已有节点追加：
 
 ```bash
-vlrt=2083 hypt=2082 name='HK' bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+vlrt=2083 hypt=2082 name='HK' bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 vlrt=2083 hypt=2082 name='HK' sbm rep      # 已安装时（sing-box 内核）
 vlrt=2083 xrpt=8443 name='HK' xm rep       # 已安装时（Xray 内核，命令为 xm）
 ```
@@ -133,11 +133,11 @@ WS-TLS 的 CDN 中转采用 **Cloudflare 证书方案**：源站只有一个 TLS
 
 ```bash
 # 示例：CDN 中转，Full 模式（自签证书，零额外准备）
-wspt=443 cdn_host=你的优选域名 cdn_port=443 ws_cdn_sni=ws.example.com name='HK' bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+wspt=443 cdn_host=你的优选域名 cdn_port=443 ws_cdn_sni=ws.example.com name='HK' bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 
 # 示例：CDN 中转，Full(Strict)（Cloudflare Origin CA 证书，PEM 内容 base64 后直接传，界面自动处理）
 # cert_b64 与 key_b64 用界面生成器粘贴证书/私钥内容即可，无需手写 base64
-wspt=443 cdn_host=你的优选域名 ws_cdn_sni=ws.example.com cert=custom cert_b64=... key_b64=... name='HK' bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+wspt=443 cdn_host=你的优选域名 ws_cdn_sni=ws.example.com cert=custom cert_b64=... key_b64=... name='HK' bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 ```
 
 > 兼容性：v1.2.3 遗留的 `ws_cdn_origin_port`（明文 HTTP 回源 inbound）已废弃，升级后源站自动只保留 TLS inbound；已部署的 Cloudflare SSL 模式请从 **Flexible** 改为 Full/Full(Strict)，否则回源到 80 将无法工作。
@@ -161,7 +161,7 @@ mihomo 内核的入口是 `mmb`（安装包同时带 sing-box / Xray / mihomo �
 
 ```text
 KERNEL=mihomo MMB_PROTOCOLS=vless-reality,snell MMB_PORTS=snell=24450 MMB_NAME=HK \
-  bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+  bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 
 mmb                             交互菜单（安装/新增节点/查看/生成配置/链接/Argo/回源/Sub-Store/服务）
 mmb add --protocols vless-reality,snell --ports snell=24450 --name HK
@@ -240,7 +240,7 @@ https://sbsub.example.com/sub/<machine>/<TOKEN>
 
 ```bash
 # 首次安装（配合网页生成器，端口即 mtpt；伪装域、密钥、模式全部随机）
-mtpt=20086 bash <(curl -fsSL https://github.com/yifyangvan/Singbox-Manager/releases/latest/download/install.sh)
+mtpt=20086 bash <(curl -fsSL https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh)
 
 # 已安装时直接管理
 mtpt=20086 mtp            # 安装/更新（改端口自动重装）
@@ -326,3 +326,7 @@ npx wrangler deploy src/dist/sbm-ui-worker.js --name sbm-ui
 ## Sub-Store 合并上传（v1.13.10）
 
 同一 VPS 的节点块按「IP 或域名 + 端口」识别：上传时整块覆盖本机旧块；同 IP 或同域名但端口不同的块会保留并追加；不同 VPS 块之间用一行空行分隔。旧的扁平内容会自动迁移为空行分组格式；Snell URI 与 Surge/Loon `snell, host, port` 行都参与同一身份判断。
+
+## 许可证
+
+本项目采用 [GNU General Public License v3.0](LICENSE)（GPL-3.0）开源。本项目 fork 自 famintt/Singbox-Manager，上游归属见各文件说明。

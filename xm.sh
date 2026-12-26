@@ -8,8 +8,8 @@ umask 077
 
 PROJECT_NAME="Xray 管理器"
 SCRIPT_VERSION="1.13.11"
-REPO_OWNER="yifyangvan"
-REPO_NAME="Singbox-Manager"
+REPO_OWNER="uizzoo"
+REPO_NAME="singbox-manager"
 
 INSTALL_BIN="${INSTALL_BIN:-/usr/local/bin/xm}"
 LIB_DIR="${LIB_DIR:-/usr/local/lib/xray-manager}"

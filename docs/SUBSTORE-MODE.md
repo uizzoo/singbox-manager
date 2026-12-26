@@ -1,6 +1,6 @@
 # Singbox-Manager 节点直报 Sub-Store 方案（sub_mode=substore）
 
-> 适用版本：基于 famintt/Singbox-Manager v1.9.5 补丁，脚本仓库：yifyangvan/Singbox-Manager
+> 适用版本：基于 famintt/Singbox-Manager v1.9.5 补丁，脚本仓库：uizzoo/singbox-manager（fork 自 famintt/Singbox-Manager）
 > 补丁文件：`lib/sub.sh`、`lib/node-auto.sh`（原文件已备份为 `*.orig`）；`index.html` / `worker.js` 已加 Sub-Store 直报 UI，worker.js 由 index.html 重新生成（内容逐字节一致）
 
 ## 一、解决什么问题

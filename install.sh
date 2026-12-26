@@ -45,12 +45,12 @@ set -eEuo pipefail
 
 umask 077
 
-REPO_OWNER="yifyangvan"
-REPO_NAME="Singbox-Manager"
+REPO_OWNER="uizzoo"
+REPO_NAME="singbox-manager"
 PROJECT_VERSION="v1.13.11"
 PACKAGE_NAME="singbox-manager-${PROJECT_VERSION}.tar.gz"
 # 发布流程：scripts/build-release-bundle.sh 构建可复现 bundle，其 SHA256 与此处一致
-PACKAGE_SHA256="d4e50f7a10ce126a09fc91020a827925eba8a2f8c0d993cf40214d56bf845fd9"
+PACKAGE_SHA256="893ad31666e11a077b32f0d28807825f1355773fb09043162902aeafc8023546"
 # CF 分发回退地址（自部署 Worker 域名，不带协议）。解析顺序与 lib/io.sh 的 sbm_dl_host() 一致：
 # SBM_DL_HOST / SBM_DL_BASE / DL_BASE → 默认域名；经自建 Worker 分发时，Worker 会把这里的默认值
 # 运行期改写成请求所在的 Host（见 src/sbm-dl-worker.js），因此换域名无需改脚本。
