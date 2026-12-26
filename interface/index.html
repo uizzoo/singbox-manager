@@ -338,7 +338,7 @@
     <button id="theme-btn" class="theme-btn" title="切换深色/浅色模式">☀️</button>
     <h1>Singbox-Manager 🧰 一键SSH命令生成器<span class="ver">__VERSION__</span></h1>
     <p>
-      脚本分发：<a href="https://dl.hand.cc.cd/install.sh" target="_blank">dl.hand.cc.cd</a>
+      脚本分发：<a href="https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh" target="_blank" rel="noopener">GitHub Release</a>（备用：<a href="https://dl.hand.cc.cd/install.sh" target="_blank" rel="noopener">dl.hand.cc.cd</a>）
       　|　<a href="https://sbm.hand.cc.cd/guide/" target="_blank" rel="noopener">📖 订阅设置教程</a>
       　|　其他命令查询：<a href="https://pkg.tbbbk.com/" target="_blank">pkg.tbbbk.com</a>（Linux 应用安装器 · 180+ 应用一键安装命令）
     </p>
@@ -868,7 +868,7 @@
           <label>安装源（仅安装脚本形式）</label>
           <select id="install-src">
             <option value="release">GitHub Release（推荐，经 SHA256 强校验）</option>
-            <option value="raw">dl.hand.cc.cd（备用直链）</option>
+            <option value="raw">dl.hand.cc.cd（CF 备用直链）</option>
             <option value="custom">自定义域名（自部署 Worker 后填入）</option>
           </select>
           <div class="row" id="row-custom-domain" style="display:none">
@@ -924,9 +924,10 @@
   var $id = function (x) { return document.getElementById(x); };
   var val = function (x) { var e = $id(x); return e ? String(e.value).trim() : ''; };
 
-  // 分发域名：部署 Worker 时通过环境变量 SBM_DL_DOMAIN 注入；未设置时用默认值
-  var RELEASE_BASE = (window.SBM_DL_BASE ? 'https://' + window.SBM_DL_BASE : 'https://dl.hand.cc.cd') + '/install.sh';
-  var RAW_BASE = 'https://dl.hand.cc.cd/install.sh';
+  // 主源 GitHub Release；CF 分发域名仅作备用直链。部署 Worker 时可通过环境变量
+  // SBM_DL_DOMAIN 注入自建回退域名（window.SBM_DL_BASE），未设置时用 dl.hand.cc.cd。
+  var RELEASE_BASE = 'https://github.com/uizzoo/singbox-manager/releases/latest/download/install.sh';
+  var RAW_BASE = (window.SBM_DL_BASE ? 'https://' + window.SBM_DL_BASE : 'https://dl.hand.cc.cd') + '/install.sh';
 
   var XM_CMDS = [
     ['xm', '打开交互式主菜单（Xray 内核）'],
