@@ -298,21 +298,43 @@ tests/proto-picker.cjs / xray-interface-argo.cjs   网页生成器回归
 2. 在 **Linux 原生文件系统**（或 CI runner）执行 `bash scripts/build-release-bundle.sh`，将新校验值同步到 `install.sh`；不要在 WSL `/mnt/*`（DrvFs 会伪造 0777 权限）或 Git-for-Windows/MSYS 下构建，否则 bundle 哈希与 CI 不一致
 3. 上传 bundle、checksums.txt、install.sh、install.sh.sha256 到 GitHub Release
 
-### CF 分发（sbm-dl / sbm-ui，不用 GitHub）
+### CF 部署（三个 Worker）
+
+本项目在 Cloudflare 上有三个相互独立的 Worker。结论先行：**命令生成器和脚本分发这两个，复制单个 `worker.js` 到 CF 就够了**（都是自包含单文件，无 KV / D1 / R2 等绑定）；**教程站不行**，它依赖静态资源文件，必须整目录部署。安装与更新的主源是 GitHub Release，CF 分发域名（`dl.hand.cc.cd`）只作回退。
+
+#### 1. 命令生成器 `interface/worker.js`（sbm.hand.cc.cd）
+
+页面 HTML 已内嵌在文件里（由 `interface/build.py` 从 `index.html` 生成），无绑定、无密钥。
+
+- 复制部署：CF 控制台 → Workers & Pages → 创建 Worker → 编辑代码，把 `interface/worker.js` 全文粘贴进去 → 部署；再在该 Worker 的「设置 → 域和路由」绑定自定义域 `sbm.hand.cc.cd`（域名须在同一 CF 账号下）。
+- 或命令行：`cd interface && npx wrangler deploy`（`wrangler.toml` 已配好，Worker 名 `sbm`；自定义域在 toml 里是注释示例，取消注释改成自己的域名，或部署后在控制台绑定）。
+- 可选环境变量 `SBM_DL_DOMAIN`（纯文本变量）：自建分发回退域名（不带协议，如 `dl.example.com`），页面「CF 备用直链」会改指该域名；不设置则用默认 `dl.hand.cc.cd`。GitHub 主源不受此变量影响。
+- 注意：该 Worker 只响应根路径 `/`，`/guide/` 不归它管（见第 3 项）。
+
+#### 2. 脚本分发 `sbm-dl-worker.js`（dl.hand.cc.cd，仅回退源）
+
+`install.sh` 与发布包以 base64 内嵌在文件里，无绑定、无密钥；提供 `/install.sh`、`/install.sh.sha256`、发布包及 `/gh/<owner>/<repo>/releases/download/...` 白名单代理（仅限代码内 `GH_ALLOW` 列出的上游仓库）。
+
+- 复制部署：同上，把仓库根目录 `sbm-dl-worker.js` 全文粘贴到一个新 Worker（约 300KB，控制台编辑器能装下但打开较慢），部署后绑定自定义域 `dl.hand.cc.cd`。
+- 或命令行：`npx wrangler deploy sbm-dl-worker.js --name sbm-dl --compatibility-date 2024-09-23`。
+- **每次发新版必须先重建再复制**，否则分发的是旧版：
+
+  ```bash
+  bash scripts/build-release-bundle.sh   # dist/singbox-manager-<版本>.tar.gz + checksums.txt
+  python3 scripts/build-cf-dist.py       # 回写 install.sh 版本/哈希，重新内嵌进 sbm-dl-worker.js
+  ```
+
+- 经自建域名分发的 `install.sh` 会被 Worker 自动改写回退域名为当前请求域名，自部署换域名无需改脚本。
+
+#### 3. 教程站 `interface/guide/`（sbm.hand.cc.cd/guide/）
+
+**不能只复制 `worker.js`**：该文件只是个 404 兜底，教程正文在 `index.html`、`assets/`、`_headers` 等静态资源里。必须整目录部署：
 
 ```bash
-cd src
-bash scripts/build-release-bundle.sh   # dist/singbox-manager-<v>.tar.gz + checksums.txt
-python3 scripts/build-cf-dist.py       # 回写 install.sh 的版本/哈希，产出 dist/install-<v>.sh 与内嵌 worker
-cd ../interface && python3 build.py && cp worker.js ../src/dist/sbm-ui-worker.js
+cd interface/guide && npx wrangler deploy   # wrangler.toml 已配 [assets] 指向本目录
 ```
 
-部署（须人工确认账号后再执行）：
-
-```bash
-npx wrangler deploy src/sbm-dl-worker.js --name sbm-dl --compatibility-date 2024-09-23
-npx wrangler deploy src/dist/sbm-ui-worker.js --name sbm-ui
-```
+或用 Pages 上传 `interface/guide/` 整个目录。部署后绑定自定义域或路由；若要挂在主站的 `/guide/` 路径下，需确认路由与静态资源路径映射（资源根目录对应 `/`），部署后实测 `/guide/` 能打开再对外公布。
 
 ### 可选：二进制镜像源
 

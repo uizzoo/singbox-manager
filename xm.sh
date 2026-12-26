@@ -7,7 +7,7 @@ set -eEuo pipefail
 umask 077
 
 PROJECT_NAME="Xray 管理器"
-SCRIPT_VERSION="1.13.11"
+SCRIPT_VERSION="1.13.12"
 REPO_OWNER="uizzoo"
 REPO_NAME="singbox-manager"
 

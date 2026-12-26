@@ -47,11 +47,12 @@ umask 077
 
 REPO_OWNER="uizzoo"
 REPO_NAME="singbox-manager"
-PROJECT_VERSION="v1.13.11"
+PROJECT_VERSION="v1.13.12"
 PACKAGE_NAME="singbox-manager-${PROJECT_VERSION}.tar.gz"
 # 发布流程：scripts/build-release-bundle.sh 构建可复现 bundle，其 SHA256 与此处一致
-PACKAGE_SHA256="893ad31666e11a077b32f0d28807825f1355773fb09043162902aeafc8023546"
-# CF 分发回退地址（自部署 Worker 域名，不带协议）。解析顺序与 lib/io.sh 的 sbm_dl_host() 一致：
+PACKAGE_SHA256="8d95ec6421aed7d85a1ea773f3c03db69739c9979a6e73c38eafb538418649f5"
+# CF 分发回退地址（自部署 Worker 域名，不带协议）：仅作 GitHub Release 下载失败时的回退。
+# 解析顺序与 lib/io.sh 的 sbm_dl_host() 一致：
 # SBM_DL_HOST / SBM_DL_BASE / DL_BASE → 默认域名；经自建 Worker 分发时，Worker 会把这里的默认值
 # 运行期改写成请求所在的 Host（见 src/sbm-dl-worker.js），因此换域名无需改脚本。
 DL_BASE="$(printf '%s' "${SBM_DL_HOST:-${SBM_DL_BASE:-${DL_BASE:-}}}" | sed -E 's|^https?://||; s|/.*$||; s|\.$||')"
@@ -64,7 +65,7 @@ if ! [[ "${DL_BASE}" =~ ^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A
   DL_BASE="dl.hand.cc.cd"
 fi
 PACKAGE_URL="https://${DL_BASE}/${PACKAGE_NAME}"
-# 兜底源:自建节点不可用时改从 GitHub 官方 Release 取同一个包(仍按 PACKAGE_SHA256 校验),
+# 主源:GitHub 官方 Release;自建 CF 节点仅作回退(仍按 PACKAGE_SHA256 校验),
 # 与内核下载"官方源优先 + /gh/ 兜底"的策略保持一致。
 PACKAGE_URL_GITHUB="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/${PROJECT_VERSION}/${PACKAGE_NAME}"
 
@@ -376,12 +377,12 @@ main() {
   local bundle action mtp_install_done
   ensure_runtime_deps || exit 1
   bundle="$(mktemp)"
-  if ! download "${PACKAGE_URL}" "${bundle}"; then
-    echo "自建节点下载失败,尝试 GitHub 官方源..." >&2
-    if ! download "${PACKAGE_URL_GITHUB}" "${bundle}" &&
+  if ! download "${PACKAGE_URL_GITHUB}" "${bundle}"; then
+    echo "GitHub 官方源下载失败,尝试自建 CF 节点回退..." >&2
+    if ! download "${PACKAGE_URL}" "${bundle}" &&
       ! download "https://${DL_BASE}/gh/${PACKAGE_URL_GITHUB#https://github.com/}" "${bundle}"; then
       rm -f "${bundle}"
-      echo "下载发布包失败(已尝试自建节点与 GitHub):${PACKAGE_URL}" >&2
+      echo "下载发布包失败(已尝试 GitHub 与自建节点):${PACKAGE_URL_GITHUB}" >&2
       exit 1
     fi
   fi
