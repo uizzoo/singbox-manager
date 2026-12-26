@@ -51,6 +51,7 @@ chmod 0644 "${PACKAGE_DIR}"/lib/*.sh "${PACKAGE_DIR}"/lib-xray/*.sh "${PACKAGE_D
 if compgen -G "${PACKAGE_DIR}/lib-common/*.sh" >/dev/null; then
   chmod 0644 "${PACKAGE_DIR}"/lib-common/*.sh
 fi
+chmod 0755 "${PACKAGE_DIR}" "${PACKAGE_DIR}/lib" "${PACKAGE_DIR}/lib-xray" "${PACKAGE_DIR}/lib-common" "${PACKAGE_DIR}/lib-mihomo" "${PACKAGE_DIR}/metadata" "${PACKAGE_DIR}/scripts"
 chmod 0755 "${PACKAGE_DIR}/sb.sh" "${PACKAGE_DIR}/xm.sh" "${PACKAGE_DIR}/mh.sh" "${PACKAGE_DIR}/mtp.sh" "${PACKAGE_DIR}/scripts/watchdog.sh" "${PACKAGE_DIR}/scripts/watchdog-xray.sh"
 
 # 归一化 tar 元数据并用 gzip -n 去除时间戳，保证同一内容构建出字节级一致的 bundle。

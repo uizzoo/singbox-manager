@@ -42,6 +42,7 @@ install_sha = hashlib.sha256(installer_bytes).hexdigest() + '  install.sh\n'
 dist = root / 'dist'
 (dist / f'install-{version}.sh').write_bytes(installer_bytes)
 (dist / f'install-{version}.sh.sha256').write_text(install_sha)
+(root / 'install.sh.sha256').write_text(install_sha)
 
 # --- 分发 worker：内嵌常量 ---
 worker_path = root / 'sbm-dl-worker.js'
