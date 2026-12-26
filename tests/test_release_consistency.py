@@ -233,6 +233,10 @@ install_release_bundle "{tag}"
         digest = hashlib.sha256(archive.read_bytes()).hexdigest()
         installer = project / "install.sh"
         installer.write_text(re.sub(r'^PACKAGE_SHA256=".*"$', f'PACKAGE_SHA256="{digest}"', installer.read_text(), flags=re.M))
+        # check-version.sh also verifies install.sh.sha256 against install.sh;
+        # regenerate it for the rewritten fixture installer.
+        installer_digest = hashlib.sha256(installer.read_bytes()).hexdigest()
+        (project / "install.sh.sha256").write_text(f"{installer_digest}  install.sh\n")
         (project / "dist/keep.me").write_text("existing artifact")
         before = {str(p.relative_to(project)): p.read_bytes() for p in (project / "dist").rglob("*") if p.is_file()}
         for failure in (None, "hash", "xm", "module"):
